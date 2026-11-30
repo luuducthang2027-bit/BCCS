@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giao dịch hàng hóa treo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* VOICE: work tool for Phòng QLTS — calm, exact, urgent where it matters
+   IDEA: a dispatcher's board of stuck stock notes, branch by branch
+   PICTURE: branch board with stacked status bars + age ladder
+   COLOUR and TYPE: white/ink, ultramarine accent, amber/red for age, WhatsApp green only on send; Space Grotesk + Inter
+   LAYOUT: header → KPIs → board + age/status → branch cards → detail table */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#0d0e18);--card:light-dark(#fff,#161829);--ink:light-dark(#14110f,#eceef8);--mut:light-dark(#5d6275,#9aa0b8);--line:light-dark(#e3e6ef,#272a40);--acc:light-dark(#1d2bd8,#8d97ff);--s1:light-dark(#1d2bd8,#8d97ff);--s2:light-dark(#d98a00,#f0b34a);--s3:light-dark(#c62f3b,#ff7480);--wa:#1fa855;--soft:light-dark(#eef0ff,#1e2140)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:20px;margin:0 0 12px}
+.band{padding:22px max(4vw,14px)}
+.wrap{max-width:1280px;margin:auto}
+header.band{background:var(--card);border-bottom:1px solid var(--line)}
+.hd{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+.sub{color:var(--mut);margin-top:6px}
+.btn{font:600 14px Inter,sans-serif;min-height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--acc)}.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.wa{background:var(--wa);color:#fff;border-color:var(--wa)}
+.btn.sm{min-height:34px;padding:0 11px;font-size:13px}
+.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi .num{font-size:clamp(26px,3vw,34px);font-weight:700;line-height:1.1}
+.kpi small{color:var(--mut);display:block}
+.kpi.hot .num{color:var(--s3)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;margin-top:14px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.bar-row{display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:10px;align-items:center;padding:6px 0;cursor:pointer;border-radius:8px}
+.bar-row:hover{background:var(--soft)}
+.bar-row b{font-family:"Space Grotesk";font-size:15px}.bar-row span.n{text-align:right;font-weight:600}
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--soft)}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--mut);font-size:13px;margin-top:10px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.age{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.age div{border-radius:10px;padding:10px;background:var(--soft);text-align:center}
+.age .num{font-size:24px;font-weight:700}.age small{color:var(--mut);font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.bc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.bc .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.bc .code{font:700 22px "Space Grotesk"}
+.bc .meta{color:var(--mut);font-size:13px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.p1{background:color-mix(in srgb,var(--s1) 14%,transparent);color:var(--s1)}
+.p2{background:color-mix(in srgb,var(--s2) 18%,transparent);color:var(--s2)}
+.p3{background:color-mix(in srgb,var(--s3) 15%,transparent);color:var(--s3)}
+.phone{font-size:13px}.phone.none{color:var(--s3)}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+@media(max-width:700px){.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters input{grid-column:1/-1}}
+input,select,textarea{font:16px Inter,sans-serif;min-height:42px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+textarea{min-height:260px;font-size:14px;line-height:1.45}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}td.mono{white-space:nowrap}#tbl td:nth-child(5),#tbl td:nth-child(6){max-width:190px;overflow-wrap:anywhere}#tbl td .pill{white-space:normal}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r{min-width:90px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tx{cursor:pointer}tr.tx:hover td{background:var(--soft)}
+tr.items td{background:var(--soft);font-size:13px;padding:8px 14px}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.days{font-weight:700;white-space:nowrap}.d1{color:var(--mut)}.d2{color:var(--s2)}.d3{color:var(--s3)}
+dialog{border:0;border-radius:16px;padding:0;width:min(760px,94vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0005}
+dialog::backdrop{background:#0008}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.db{padding:16px 18px;max-height:70vh;overflow:auto}
+.df{padding:12px 18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.ct{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px}
+.note{font-size:13px;color:var(--mut)}
+.det{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}.det h4{margin:0 0 4px;font:700 15px 'Space Grotesk'}.det table{margin-top:8px}.det td,.det th{padding:6px}.kpi,.age div,.legend span[data-k]{cursor:pointer}.kpi:hover,.age div:hover{outline:2px solid var(--acc)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:10px 14px;color:var(--mut);font-size:13px}
+.drop.over{border-color:var(--acc);color:var(--acc)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-size:12px}.stack td:empty{display:none}.ct{grid-template-columns:60px minmax(0,1fr)}.ct input:last-child{grid-column:2}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap hd">
+  <div>
+    <div class="note">NATCOM S.A · PHÒNG QUẢN LÝ TÀI SẢN</div>
+    <h1 id="title">Giao dịch hàng hóa đang treo</h1>
+    <div class="sub" id="period"></div>
+  </div>
+  <div class="row">
+    <label class="drop" id="drop">Kéo thả file <b>giao_dich_treo.xls</b> vào đây hoặc
+      <input type="file" id="file" accept=".xls,.xlsx" style="width:auto;min-height:0;border:0;padding:4px 0;font-size:13px"></label>
+    <button class="btn" id="bContacts">☎ Danh bạ WhatsApp</button>
+    <button class="btn wa" id="bSummary">Gửi tổng hợp</button>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid2">
+    <div class="panel">
+      <h2>Giao dịch treo theo chi nhánh</h2>
+      <div id="board"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="panel">
+      <h2>Thời gian treo</h2>
+      <div class="age" id="age"></div>
+      <h2>Trách nhiệm xử lý</h2>
+      <div id="resp"></div>
+    </div>
+  </section>
+
+  <section style="margin-top:22px">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h2 style="margin:0">Từng chi nhánh</h2>
+      <span class="note">Bấm vào chi nhánh để xem chi tiết · “Gửi WhatsApp” để mở tin nhắn soạn sẵn tới số đã lưu của chi nhánh.</span>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="panel" style="margin-top:22px">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h2 style="margin:0">Chi tiết giao dịch <span class="note" id="cnt"></span></h2>
+      <div class="row"><button class="btn sm" id="bCopy">Copy bảng</button><button class="btn sm" id="bXlsx">Xuất Excel</button></div>
+    </div>
+    <div class="filters">
+      <input id="q" placeholder="Tìm mã giao dịch, kho, mã hàng, tên hàng…">
+      <select id="fB"></select>
+      <select id="fS"></select>
+      <select id="fA"><option value="">Mọi thời gian treo</option><option value="0">≤ 3 ngày</option><option value="1">4–7 ngày</option><option value="2">8–15 ngày</option><option value="3">&gt; 15 ngày</option></select>
+    </div>
+    <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>CN</th><th>Mã giao dịch</th><th>Ngày xuất</th><th>Treo</th><th>Kho xuất</th><th>Kho nhận</th><th>Trạng thái</th><th>Số lượng</th></tr></thead><tbody></tbody></table></div>
+  </section>
+</div></main>
+
+<dialog id="dMsg">
+  <div class="dh"><h3 style="margin:0" id="mTitle">Tin nhắn</h3><button class="btn sm" data-close>✕</button></div>
+  <div class="db">
+    <div class="row" style="margin-bottom:10px">
+      <label style="flex:1 1 160px">Ngôn ngữ<select id="mLang"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="ht">Kreyòl</option></select></label>
+      <label style="flex:1 1 160px">Hạn xử lý (ngày)<input id="mDl" type="number" min="0" value="2"></label>
+      <label style="flex:2 1 220px">Gửi tới số<input id="mTo" inputmode="tel" placeholder="509xxxxxxxx"></label>
+    </div>
+    <textarea id="mText"></textarea>
+    <p class="note" id="mHint"></p>
+  </div>
+  <div class="df">
+    <button class="btn" id="mCopy">Copy nội dung</button>
+    <button class="btn pri" id="mApi" hidden>Gửi tự động (API)</button>
+    <a class="btn wa" id="mWa" target="_blank" rel="noopener">Mở WhatsApp &amp; gửi</a>
+  </div>
+</dialog>
+
+<dialog id="dCt">
+  <div class="dh"><h3 style="margin:0">Danh bạ WhatsApp</h3><button class="btn sm" data-close>✕</button></div>
+  <div class="db">
+    <p class="note">Nhập số theo dạng quốc tế, không dấu “+” (Haiti: 509 + 8 số). Số 8 chữ số sẽ tự thêm 509. Lưu trên trình duyệt này.</p>
+    <div id="ctList"></div>
+    <div class="ct"><b>TỔNG</b><input id="ctSumName" placeholder="Người nhận tổng hợp"><input id="ctSum" inputmode="tel" placeholder="Số nhận tin tổng hợp"></div>
+    <h3 style="margin:18px 0 6px">Chế độ gửi</h3>
+    <select id="ctMode"><option value="wa">Mở WhatsApp với tin soạn sẵn (không cần cài đặt)</option><option value="api">Gửi tự động qua WhatsApp Cloud API (Apps Script)</option></select>
+    <div id="apiBox" hidden style="margin-top:8px">
+      <input id="ctApi" placeholder="URL Web App Apps Script (…/exec)">
+      <p class="note">Dán đoạn mã dưới vào Apps Script, đặt Script Properties <b>PHONE_ID</b> và <b>TOKEN</b> của WhatsApp Business, Deploy → Web app (Anyone). Lưu ý: Cloud API chỉ gửi tin văn bản tự do khi người nhận đã nhắn cho số doanh nghiệp trong 24 giờ qua; ngoài khoảng đó phải dùng template đã duyệt. Chế độ này không chạy khi mở app trong khung xem trước của Claude, chỉ chạy bản HTML offline / GitHub.</p>
+      <pre class="mono" id="gs" style="background:var(--soft);padding:10px;border-radius:10px;white-space:pre-wrap"></pre>
+      <button class="btn sm" id="bGs">Copy mã Apps Script</button>
+    </div>
+    <h3 style="margin:18px 0 6px">Sao lưu danh bạ</h3>
+    <textarea id="ctJson" style="min-height:80px" placeholder="JSON danh bạ"></textarea>
+    <div class="row" style="margin-top:6px"><button class="btn sm" id="ctExp">Lấy JSON</button><button class="btn sm" id="ctImp">Nạp JSON</button></div>
+  </div>
+  <div class="df"><button class="btn pri" id="ctSave">Lưu danh bạ</button></div>
+</dialog>
+<dialog id="dDet" style="width:min(980px,96vw)">
+  <div class="dh"><div><h3 style="margin:0" id="dTitle"></h3><div class="note" id="dSub"></div></div><div class="row"><button class="btn sm wa" id="dWa" hidden>Gửi WhatsApp</button><button class="btn sm" data-close>✕</button></div></div>
+  <div class="db" id="dBody" style="max-height:78vh"></div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const SAMPLE={"meta": {"title": "", "period": "From date: 01/11/2026 To date: 30/11/2026", "user": "tailv_nc", "file": "giao_dich_treo.xls"}, "tx": [{"g": "ARTBR_Br - Artibonite Branch", "ex": "NC_Natcom S.A", "im": "ARTBR_Br - Artibonite Branch", "d": "27/11/2026", "code": "CPX2026_00418", "reason": "Export good for sale", "note": "", "qty": 20190.0, "st": "Created note, not export", "items": [["CACHP", "Converter AC High Performance", 6.0], ["OPC1FO", "Optical Cable 1FO", 20000.0], ["F600W", "GPON CPE ZXHN", 174.0], ["HS_FSM20Km", "Module SFP 1.25G Base Lx SM(20Km)", 10.0]]}, {"g": "CENBR_Br - Centre Branch", "ex": "NC_Natcom S.A", "im": "CENBR_Br - Centre Branch", "d": "26/11/2026", "code": "CPX2026_00417", "reason": "Export good for sale", "note": "", "qty": 110.0, "st": "Created note, not export", "items": [["HS_CFOFEAC1", "Converter FE 1000Mbps-AC power supply 110V (20km)", 10.0], ["RJ_45", "RJ 45", 100.0]]}, {"g": "CENBR_Br - Centre Branch", "ex": "NC_Natcom S.A", "im": "CENBR_Br - Centre Branch", "d": "19/11/2026", "code": "CPX2026_00409", "reason": "Export good for sale", "note": "", "qty": 20082.0, "st": "Created import note, not import", "items": [["HS_FCSC", "Patch Cord FC/SC 3m for converter", 20.0], ["OPC1FO", "Optical Cable 1FO", 20000.0], ["HS_PCFCLC2m", "Patch Cord FC/LC 3m for converter", 20.0], ["HS_CFOFEAC", "Converter FE 100Mbps-AC power supply 110V (20km)", 2.0], ["M_WIFI", "Mesh Wifi", 30.0], ["HS_FSM20Km", "Module SFP 1.25G Base Lx SM(20Km)", 10.0]]}, {"g": "NORBR_Br - Nord Branch", "ex": "NC_Natcom S.A", "im": "NORBR_Br - Nord Branch", "d": "25/11/2026", "code": "CPX2026_00415", "reason": "Export good for sale", "note": "", "qty": 20000.0, "st": "Created import note, not import", "items": [["OPC1FO", "Optical Cable 1FO", 20000.0]]}, {"g": "OU1BR_Ouest1 Branch", "ex": "NC_Natcom S.A", "im": "OU1BR_Ouest1 Branch", "d": "27/11/2026", "code": "CPX2026_00411", "reason": "Export good for sale", "note": "", "qty": 30000.0, "st": "Created import note, not import", "items": [["CARD500", "CARD 500 HTG", 5000.0], ["CARD50", "CARD 50 HTG", 5000.0], ["CARD1000", "CARD 1000 HTG", 5000.0], ["CARD100", "CARD 100 HTG", 5000.0], ["CARD200", "CARD 200 HTG", 10000.0]]}, {"g": "OU1BR_Ouest1 Branch", "ex": "NC_Natcom S.A", "im": "OU1BR_Ouest1 Branch", "d": "26/11/2026", "code": "CPX2026_00416", "reason": "Export good for sale", "note": "", "qty": 18.0, "st": "Created import note, not import", "items": [["SP116", "SPLITTER 1:16", 10.0], ["HS_CFOFEAC", "Converter FE 100Mbps-AC power supply 110V (20km)", 8.0]]}, {"g": "OU1BR_Ouest1 Branch", "ex": "OU1_Saleagent_OU1_Saleagent", "im": "OU1BR_Ouest1 Branch", "d": "25/11/2026", "code": "BOU1ROU1tPX2026_00187", "reason": "export to superior", "note": "", "qty": 100.0, "st": "Created import note, not import", "items": [["CARD200", "CARD 200 HTG", 100.0]]}, {"g": "OU3BR_Ouest3 Branch", "ex": "NC_Natcom S.A", "im": "OU3BR_Ouest3 Branch", "d": "27/11/2026", "code": "CPX2026_00419", "reason": "Export good for sale", "note": "", "qty": 174.0, "st": "Created note, not export", "items": [["F600W", "GPON CPE ZXHN", 174.0]]}, {"g": "VAS_STOCK_VAS DEPARTMENT STOCK", "ex": "NC_Natcom S.A", "im": "VAS_STOCK_VAS DEPARTMENT STOCK", "d": "19/11/2026", "code": "CPX2026_00412", "reason": "Export good for sale", "note": "", "qty": 10000000.0, "st": "Created import note, not import", "items": [["lotto_topup_win", "lotto_topup_winner", 10000000.0]]}, {"g": "SUDBR_Br - Sud Branch", "ex": "SUDBR_Br - Sud Branch", "im": "DELCYJB2_SUD_DELCY JEAN BRUYERE", "d": "28/11/2026", "code": "BSUDRPX2026_00382", "reason": "Export new good for sale", "note": "", "qty": 200.0, "st": "Created note, not export", "items": [["CARD100", "CARD 100 HTG", 200.0]]}, {"g": "ARTCE01_Gonaives Center", "ex": "ERLANTHE2_ART_Erlanthe Bien-Aimé", "im": "ARTCE01_Gonaives Center", "d": "30/11/2026", "code": "BARTRART1PX2026_00794", "reason": "Staff export to showroom", "note": "", "qty": 30.0, "st": "Exported, import unit not confirm", "items": [["CARD500", "CARD 500 HTG", 30.0]]}, {"g": "NORCE01_Cap hitien Center", "ex": "NORBR_Br - Nord Branch", "im": "NORCE01_Cap hitien Center", "d": "28/11/2026", "code": "BNORRPX2026_00373", "reason": "Export good for sale", "note": "Make export Order to inferior to sale for Cap hitien Center in November 2026", "qty": 4500.0, "st": "Created import note, not import", "items": [["SIMPRE64K", "Sim Prepaid 64K", 500.0], ["KIT_XCHS", "KIT XCHANGE HIGH SPEED", 4000.0]]}, {"g": "NORCE12_Trou-du-Nord  Center", "ex": "NORBR_Br - Nord Branch", "im": "NORCE12_Trou-du-Nord  Center", "d": "28/11/2026", "code": "BNORRPX2026_00374", "reason": "Export good for sale", "note": "Make export Order to inferior to sale forTrou-du-Nord  Center in November 2026", "qty": 2250.0, "st": "Created note, not export", "items": [["KIT_XCHS", "KIT XCHANGE HIGH SPEED", 2000.0], ["SIMPRE64K", "Sim Prepaid 64K", 250.0]]}, {"g": "NORTE01_Nord_Technical Team Nord", "ex": "NORBR_Br - Nord Branch", "im": "NORTE01_Nord_Technical Team Nord", "d": "07/11/2026", "code": "BNORRPX2026_00337", "reason": "Export good for sale", "note": "Make order export two mesh wifi for repair customer in site BTS NOR009 Technical Team Nord in November 2026", "qty": 2.0, "st": "Exported, import unit not confirm", "items": [["M_WIFI", "Mesh Wifi", 2.0]]}, {"g": "OU1CE03_Petionville New", "ex": "OU1BR_Ouest1 Branch", "im": "OU1CE03_Petionville New", "d": "30/11/2026", "code": "BOU1RPX2026_00877", "reason": "Export good for sale", "note": "", "qty": 800000.0, "st": "Exported, import unit not confirm", "items": [["ANYPAY", "eCard", 800000.0]]}, {"g": "OU1CE03_Petionville New", "ex": "OU1CE03_Petionville New", "im": "RICHEMONDJ_OUE_Richemond Jean", "d": "27/11/2026", "code": "BOU1ROU13PX2026_01256", "reason": "Export new good for sale", "note": "", "qty": 250.0, "st": "Exported, import unit not confirm", "items": [["KIT_S0915S4G", "KIT STU_0915S 4G", 250.0]]}, {"g": "OU1CE05_Centre Ville", "ex": "OU1BR_Ouest1 Branch", "im": "OU1CE05_Centre Ville", "d": "28/11/2026", "code": "BOU1RPX2026_00872", "reason": "Export good for sale", "note": "", "qty": 250.0, "st": "Exported, import unit not confirm", "items": [["KIT_XCHS", "KIT XCHANGE HIGH SPEED", 250.0]]}, {"g": "OU1CE05_Centre Ville", "ex": "OU1BR_Ouest1 Branch", "im": "OU1CE05_Centre Ville", "d": "26/11/2026", "code": "BOU1RPX2026_00865", "reason": "Export good for sale", "note": "", "qty": 950.0, "st": "Created note, not export", "items": [["KIT_S0915S4G", "KIT STU_0915S 4G", 250.0], ["CARD1000", "CARD 1000 HTG", 200.0], ["SIMPRE64K", "Sim Prepaid 64K", 250.0], ["CARD500", "CARD 500 HTG", 250.0]]}, {"g": "OU2CE02_Léogan New", "ex": "OU2SH02_Léogan showroom New", "im": "OU2CE02_Léogan New", "d": "30/11/2026", "code": "BOU2ROU22OU22PX2026_00562", "reason": "export to superior", "note": "", "qty": 160.0, "st": "Exported, import unit not confirm", "items": [["CARD100", "CARD 100 HTG", 160.0]]}, {"g": "OU2CE02_Léogan New", "ex": "OU2BR_Ouest2 Branch", "im": "OU2CE02_Léogan New", "d": "30/11/2026", "code": "BOU2RPX2026_00563", "reason": "Export good for sale", "note": "", "qty": 34000.0, "st": "Exported, import unit not confirm", "items": [["ANYPAY", "eCard", 34000.0]]}, {"g": "OU2CE02_Léogan New", "ex": "OU2BR_Ouest2 Branch", "im": "OU2CE02_Léogan New", "d": "25/11/2026", "code": "BOU2RPX2026_00562", "reason": "Export good for sale", "note": "", "qty": 1.0, "st": "Created import note, not import", "items": [["KIT_S0915S4G", "KIT STU_0915S 4G", 1.0]]}, {"g": "ARTSH08_Gonaives  (SH)", "ex": "ARTSH08_Gonaives  (SH)", "im": "MARIELJG_ART_Marie Landie Jean Giles", "d": "11/11/2026", "code": "BARTRART8PX2026_00362", "reason": "Export new good for sale", "note": "", "qty": 10.0, "st": "Created note, not export", "items": [["CARD500", "CARD 500 HTG", 10.0]]}, {"g": "OU1CE01_Turgeau New", "ex": "OU1CE01_Turgeau New", "im": "WENDEL_OUE_Wendel Erilus", "d": "27/11/2026", "code": "BOU1ROU11PX2026_01311", "reason": "Export new good for sale", "note": "", "qty": 1000.0, "st": "Exported, import unit not confirm", "items": [["KIT_XCHS", "KIT XCHANGE HIGH SPEED", 1000.0]]}, {"g": "SUDCE01_Cayes Center", "ex": "SUDCE01_Cayes Center", "im": "KENOL_SUD_Kenol Pierre", "d": "14/11/2026", "code": "BSUDRSUD1PX2026_00496", "reason": "Export new good for sale", "note": "", "qty": 250.0, "st": "Exported, import unit not confirm", "items": [["KIT_XCHS", "KIT XCHANGE HIGH SPEED", 250.0]]}, {"g": "NORSH02_Limbé Showroom", "ex": "NORCE02_Limbé Center", "im": "NORSH02_Limbé Showroom", "d": "27/11/2026", "code": "BNORRNOR2PX2026_00419", "reason": "Export good for sale", "note": "", "qty": 30.0, "st": "Created note, not export", "items": [["CARD50", "CARD 50 HTG", 30.0]]}, {"g": "NORSH03_Saint-Raphaël Showroom", "ex": "NORCE03_Saint-Raphaël Center", "im": "NORSH03_Saint-Raphaël Showroom", "d": "30/11/2026", "code": "BNORRNOR3PX2026_00569", "reason": "Export good for sale", "note": "", "qty": 250.0, "st": "Exported, import unit not confirm", "items": [["KIT_XCHS", "KIT XCHANGE HIGH SPEED", 250.0]]}, {"g": "OU2SH06_Miragoane Showroom new", "ex": "OU2CE04_Miragoane Center new", "im": "OU2SH06_Miragoane Showroom new", "d": "30/11/2026", "code": "BOU2ROU24PX2026_00124", "reason": "Export good for sale", "note": "", "qty": 350.0, "st": "Created note, not export", "items": [["CARD30", "CARD 30 HTG", 200.0], ["KIT_XCHS", "KIT XCHANGE HIGH SPEED", 150.0]]}, {"g": "ARTSH04_Gros Morne Showroom", "ex": "ARTSH04_Gros Morne Showroom", "im": "MERESTE2_ART_MERESTE JULES", "d": "30/11/2026", "code": "BARTRART4ART4PX2026_00257", "reason": "Export new good for sale", "note": "", "qty": 67.0, "st": "Created note, not export", "items": [["CARD200", "CARD 200 HTG", 10.0], ["CARD100", "CARD 100 HTG", 40.0], ["CARD30", "CARD 30 HTG", 10.0], ["CARD1000", "CARD 1000 HTG", 2.0], ["CARD500", "CARD 500 HTG", 5.0]]}, {"g": "CENSH02_Mirebalais Showroom", "ex": "CENSH02_Mirebalais Showroom", "im": "STEPHANIA_CEN_ALCINDOR KEDMA WIDLEY STEPHANIA", "d": "23/11/2026", "code": "BCENRCEN2CEN2PX2026_00725", "reason": "Export new good for sale", "note": "", "qty": 5.0, "st": "Created note, not export", "items": [["CARD200", "CARD 200 HTG", 5.0]]}, {"g": "CENSH02_Mirebalais Showroom", "ex": "CENSH02_Mirebalais Showroom", "im": "STEPHANIA_CEN_ALCINDOR KEDMA WIDLEY STEPHANIA", "d": "11/11/2026", "code": "BCENRCEN2CEN2PX2026_00690", "reason": "Export new good for sale", "note": "", "qty": 50.0, "st": "Created note, not export", "items": [["KIT_S0915S4G", "KIT STU_0915S 4G", 50.0]]}, {"g": "NORSH09_Trou-du-Nord  Showroom", "ex": "NORSH09_Trou-du-Nord  Showroom", "im": "JOSIANNEE_NOR_Joachim josianne", "d": "21/11/2026", "code": "BNORRNOR2NOR9PX2026_00999", "reason": "Export new good for sale", "note": "", "qty": 10.0, "st": "Created note, not export", "items": [["KIT_XCHS", "KIT XCHANGE HIGH SPEED", 10.0]]}, {"g": "NORSH09_Trou-du-Nord  Showroom", "ex": "NORSH09_Trou-du-Nord  Showroom", "im": "JOSIANNEE_NOR_Joachim josianne", "d": "05/11/2026", "code": "BNORRNOR2NOR9PX2026_00943", "reason": "Export new good for sale", "note": "", "qty": 5.0, "st": "Created note, not export", "items": [["CARD100", "CARD 100 HTG", 5.0]]}, {"g": "NOTBR_Br - Nord-Ouest Branch", "ex": "NC_Natcom S.A", "im": "NOTBR_Br - Nord-Ouest Branch", "d": "05/10/2026", "code": "CPX2026_00348", "reason": "Export good for sale", "note": "", "qty": 9160.0, "st": "Created import note, not import", "items": [["HS_PCFCLC2m", "Patch Cord FC/LC 3m for converter", 30.0], ["OPC1FO", "Optical Cable 1FO", 9000.0], ["HS_FOFEDC", "Converter FE 100Mbps-DC power supply -48V (20km)", 10.0], ["HS_CFOFEAC", "Converter FE 100Mbps-AC power supply 110V (20km)", 5.0], ["closure24", "Closure 24 FO", 15.0], ["RJ_45", "RJ 45", 100.0]]}]};
+const BR={ART:'Artibonite',CEN:'Centre',NOR:'Nord',NOT:'Nord-Ouest',OU1:'Ouest 1',OU2:'Ouest 2',OU3:'Ouest 3',SUD:'Sud',VAS:'Phòng VAS'};
+const ST=[
+ {k:'ne',m:/not export/i,c:'p1',col:'var(--s1)',vi:'Đã lập phiếu, chưa xuất kho',en:'Note created, not exported',ht:'Nòt kreye, poko fè sòti',who:'ex'},
+ {k:'ni',m:/not import/i,c:'p2',col:'var(--s2)',vi:'Đã lập lệnh nhập, chưa nhập kho',en:'Import note created, not imported',ht:'Nòt antre kreye, poko fè antre',who:'im'},
+ {k:'nc',m:/not confirm/i,c:'p3',col:'var(--s3)',vi:'Đã xuất, kho nhận chưa xác nhận',en:'Exported, receiver not confirmed',ht:'Soti deja, moun k ap resevwa poko konfime',who:'im'}];
+const OTHER={k:'ot',c:'p1',col:'var(--mut)',vi:'Khác',en:'Other',ht:'Lòt',who:'ex'};
+const AGE=[[0,3,'≤ 3 ngày'],[4,7,'4–7 ngày'],[8,15,'8–15 ngày'],[16,1e9,'> 15 ngày']];
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('vi-VN');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('gdt_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('gdt_'+k,JSON.stringify(v))}catch(e){}}};
+let DATA=store.get('data',null)||SAMPLE, CT=store.get('ct',{}), TX=[], open=new Set();
+const today=new Date();today.setHours(0,0,0,0);
+const pd=s=>{const m=String(s).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?new Date(+m[3],m[2]-1,+m[1]):null};
+const dd=d=>d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'});
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+const phone=p=>{p=String(p||'').replace(/\D/g,'');if(p.length===8)p='509'+p;return p};
+const brName=b=>BR[b]||b;
+
+function prep(){
+  TX=DATA.tx.map((t,i)=>{const st=ST.find(s=>s.m.test(t.st))||OTHER;const d=pd(t.d);const days=d?Math.max(0,Math.round((today-d)/864e5)):0;
+    const b=(t.g||t.im||'').trim().slice(0,3).toUpperCase();
+    return {...t,i,b,st:st,raw:t.st,date:d,days,ab:AGE.findIndex(a=>days>=a[0]&&days<=a[1])}}).sort((a,b)=>b.days-a.days);
+  const p=(DATA.meta.period||'').replace('From date:','Từ').replace('To date:','đến');
+  $('#period').textContent=`${p} · Báo cáo: ${DATA.meta.file||'giao_dich_treo.xls'} · Tính ngày treo đến ${dd(today)}`;
+}
+const branches=()=>{const m={};TX.forEach(t=>(m[t.b]??=[]).push(t));return Object.entries(m).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]))};
+
+function render(){
+  const bs=branches(),max=Math.max(...TX.map(t=>t.days),0),late=TX.filter(t=>t.days>7).length,items=TX.reduce((s,t)=>s+t.items.length,0);
+  $('#kpis').innerHTML=[[TX.length,'Giao dịch đang treo','','all'],[bs.length,'Chi nhánh / đơn vị có treo','','all'],[items,'Dòng mặt hàng bị treo','','all'],[max+' ngày','Treo lâu nhất','hot','old'],[late,'Giao dịch treo > 7 ngày',late?'hot':'','late']]
+    .map(k=>`<div class="kpi ${k[2]}" data-d="${k[3]}" title="Bấm xem chi tiết"><div class="num">${esc(k[0])}</div><small>${k[1]}</small></div>`).join('');
+  const mx=Math.max(...bs.map(b=>b[1].length),1);
+  $('#board').innerHTML=bs.map(([b,l])=>`<div class="bar-row" data-b="${esc(b)}" title="Lọc ${esc(b)}"><div><b>${esc(b)}</b><div class="note">${esc(brName(b))}</div></div>
+    <div class="bar" style="width:${l.length/mx*100}%">${[...ST,OTHER].map(s=>{const n=l.filter(t=>t.st.k===s.k).length;return n?`<i style="width:${n/l.length*100}%;background:${s.col}" title="${esc(s.vi)}: ${n}"></i>`:''}).join('')}</div><span class="n">${l.length}</span></div>`).join('');
+  $('#legend').innerHTML=ST.map(s=>`<span data-k data-d="st${s.k}"><i style="background:${s.col}"></i>${s.vi} (${TX.filter(t=>t.st===s).length})</span>`).join('');
+  $('#age').innerHTML=AGE.map((a,i)=>{const n=TX.filter(t=>t.ab===i).length;return`<div data-d="age${i}" title="Bấm xem chi tiết"><div class="num" style="color:${['var(--mut)','var(--s1)','var(--s2)','var(--s3)'][i]}">${n}</div><small>${a[2]}</small></div>`}).join('');
+  const rx=TX.filter(t=>t.st.who==='ex').length;
+  $('#resp').innerHTML=`<div class="bar" style="height:28px"><i style="width:${rx/(TX.length||1)*100}%;background:var(--s1)"></i><i style="width:${(TX.length-rx)/(TX.length||1)*100}%;background:var(--s3)"></i></div>
+   <div class="legend"><span data-k data-d="whoex"><i style="background:var(--s1)"></i>Kho xuất phải xuất kho: ${rx}</span><span data-k data-d="whoim"><i style="background:var(--s3)"></i>Kho nhận phải nhập / xác nhận: ${TX.length-rx}</span></div>
+   <p class="note">Giao dịch lâu nhất: <b data-d="old" style="cursor:pointer;text-decoration:underline">${esc(TX[0]?.code||'—')}</b> (${esc(TX[0]?.b||'')}, ${TX[0]?.days??0} ngày).</p>`;
+  $('#cards').innerHTML=bs.map(([b,l])=>{const c=CT[b]||{},p=phone(c.p);const o=l[0];
+    return`<article class="bc" data-b="${esc(b)}" style="cursor:pointer" title="Bấm xem chi tiết"><div class="top"><span class="code">${esc(b)}</span><span class="pill ${o.days>7?'p3':o.days>3?'p2':'p1'}">lâu nhất ${o.days} ngày</span></div>
+    <div class="meta">${esc(brName(b))} · <b>${l.length}</b> giao dịch · ${l.reduce((s,t)=>s+t.items.length,0)} dòng hàng</div>
+    <div class="row">${[...ST,OTHER].map(s=>{const n=l.filter(t=>t.st===s).length;return n?`<span class="pill ${s.c}">${n} · ${esc(s.vi)}</span>`:''}).join('')}</div>
+    <div class="phone ${p?'':'none'}">${p?'☎ '+esc(c.n||'')+' +'+esc(p):'Chưa có số WhatsApp'}</div>
+    <div class="row" style="margin-top:auto"><button class="btn sm" data-f="${esc(b)}">Xem chi tiết</button><button class="btn sm wa" data-s="${esc(b)}">Gửi WhatsApp</button></div></article>`}).join('');
+  const fb=$('#fB').value;$('#fB').innerHTML='<option value="">Tất cả chi nhánh</option>'+bs.map(([b])=>`<option value="${esc(b)}">${esc(b)} – ${esc(brName(b))}</option>`).join('');$('#fB').value=fb;
+  const fs=$('#fS').value;$('#fS').innerHTML='<option value="">Mọi trạng thái</option>'+ST.map(s=>`<option value="${s.k}">${s.vi}</option>`).join('');$('#fS').value=fs;
+  table();
+}
+function filtered(){const q=$('#q').value.trim().toLowerCase(),b=$('#fB').value,s=$('#fS').value,a=$('#fA').value;
+  return TX.filter(t=>(!b||t.b===b)&&(!s||t.st.k===s)&&(a===''||t.ab==a)&&(!q||[t.code,t.ex,t.im,t.reason,t.note,...t.items.flat()].join(' ').toLowerCase().includes(q)))}
+function table(){const l=filtered();$('#cnt').textContent=`(${l.length}/${TX.length})`;
+  $('#tbl tbody').innerHTML=l.map(t=>`<tr class="tx" data-i="${t.i}"><td><b>${esc(t.b)}</b></td><td class="mono" style="color:var(--acc)">▸ ${esc(t.code)}</td><td>${esc(t.d)}</td>
+  <td class="days ${t.days>7?'d3':t.days>3?'d2':'d1'}">${t.days} ngày</td><td>${esc(t.ex)}</td><td>${esc(t.im)}</td><td><span class="pill ${t.st.c}">${esc(t.st.vi)}</span></td><td class="r">${fmt(t.qty)}</td></tr>`+
+  (false?`<tr class="items"><td colspan="8">${t.reason?`<div><b>Lý do:</b> ${esc(t.reason)}${t.note?' · '+esc(t.note):''}</div>`:''}${t.items.map(x=>`<div><span class="mono">${esc(x[0])}</span> — ${esc(x[1])} · <b>${fmt(x[2])}</b></div>`).join('')}</td></tr>`:'')).join('')||'<tr><td colspan="8" class="note">Không có giao dịch phù hợp.</td></tr>';}
+
+/* ---------- messages ---------- */
+const T={
+ vi:{hi:b=>`Kính gửi: Chi nhánh ${b} (${brName(b)}),`,intro:(d,n)=>`Phòng QLTS thông báo: tính đến ngày ${d}, đơn vị còn *${n} giao dịch hàng hóa đang treo* trên hệ thống:`,
+   ex:'Xuất',im:'Nhận',st:'Trạng thái',goods:'Hàng',day:'ngày',ask:d=>`Đề nghị đơn vị kiểm tra, hoàn tất xuất/nhập kho và xác nhận trên hệ thống *trước ngày ${d}*. Trường hợp có vướng mắc, phản hồi lại Phòng QLTS.`,end:'Trân trọng,\nPhòng QLTS',
+   sum:(d,n,b)=>`Kính gửi: Ban Giám đốc / các đơn vị liên quan,\nPhòng QLTS báo cáo tình hình giao dịch hàng hóa treo tính đến ngày ${d}: *${n} giao dịch* tại *${b} đơn vị*.`,line:(b,n,o)=>`• ${b} (${brName(b)}): ${n} giao dịch, lâu nhất ${o} ngày`},
+ en:{hi:b=>`Dear ${b} Branch (${brName(b)}),`,intro:(d,n)=>`Asset Management Dept. informs that as of ${d}, your unit has *${n} pending stock transaction(s)* in the system:`,
+   ex:'From',im:'To',st:'Status',goods:'Goods',day:'days',ask:d=>`Please check, complete the export/import and confirm in the system *before ${d}*. Reply to Asset Management Dept. if there is any issue.`,end:'Best regards,\nAsset Management Dept.',
+   sum:(d,n,b)=>`Dear Management,\nPending stock transactions as of ${d}: *${n} transactions* across *${b} units*.`,line:(b,n,o)=>`• ${b} (${brName(b)}): ${n} transaction(s), oldest ${o} days`},
+ ht:{hi:b=>`Pou atansyon: Branch ${b} (${brName(b)}),`,intro:(d,n)=>`Depatman Jesyon Byen (QLTS) enfòme w ke jiska ${d}, inite w la gen *${n} tranzaksyon machandiz ki an atant* nan sistèm nan:`,
+   ex:'Sòti',im:'Resevwa',st:'Estati',goods:'Machandiz',day:'jou',ask:d=>`Tanpri verifye, fin fè sòti/antre a epi konfime nan sistèm nan *anvan ${d}*. Si gen pwoblèm, reponn Depatman QLTS.`,end:'Mèsi,\nDepatman QLTS',
+   sum:(d,n,b)=>`Pou atansyon Direksyon an,\nTranzaksyon machandiz an atant jiska ${d}: *${n} tranzaksyon* nan *${b} inite*.`,line:(b,n,o)=>`• ${b} (${brName(b)}): ${n} tranzaksyon, pi ansyen an ${o} jou`}};
+function build(b,lang,dl){const L=T[lang],dln=new Date(today);dln.setDate(dln.getDate()+(+dl||0));
+  if(b==='*'){const bs=branches();return[L.sum(dd(today),TX.length,bs.length),'',...bs.map(([x,l])=>L.line(x,l.length,l[0].days)),'',L.end].join('\n')}
+  const l=TX.filter(t=>t.b===b);
+  return[L.hi(b),L.intro(dd(today),l.length),'',...l.map((t,i)=>[`${i+1}. *${t.code}* – ${t.d} (${t.days} ${L.day})`,`   ${L.ex}: ${t.ex} → ${L.im}: ${t.im}`,`   ${L.st}: ${t.st[lang]}`,`   ${L.goods}: ${t.items.map(x=>`${x[0]} x${fmt(x[2])}`).join('; ')}`].join('\n')),'',L.ask(dd(dln)),'',L.end].join('\n')}
+let cur=null;
+function openMsg(b){cur=b;const c=b==='*'?{n:CT._sumN,p:CT._sum}:(CT[b]||{});
+  $('#mTitle').textContent=b==='*'?'Tin nhắn tổng hợp':`Tin nhắn gửi chi nhánh ${b}`;$('#mLang').value=store.get('lang','vi');$('#mTo').value=phone(c.p);
+  fill();$('#dMsg').showModal()}
+function fill(){$('#mText').value=build(cur,$('#mLang').value,$('#mDl').value);link()}
+function link(){const p=phone($('#mTo').value),t=$('#mText').value,a=$('#mWa'),api=CT._mode==='api'&&CT._api;
+  a.href=p?`https://wa.me/${p}?text=${encodeURIComponent(t)}`:'#';a.setAttribute('aria-disabled',p?'false':'true');$('#mApi').hidden=!api;
+  $('#mHint').textContent=p?`Bấm “Mở WhatsApp & gửi”: WhatsApp mở sẵn tin tới +${p}, chỉ cần nhấn Gửi.${api?' Hoặc “Gửi tự động (API)” để gửi thẳng không cần mở WhatsApp.':''}`:'Chưa có số — nhập số vào ô “Gửi tới số” hoặc lưu trong Danh bạ.'}
+async function apiSend(p,t){await fetch(CT._api,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({to:p,text:t})})}
+
+function detail(key){
+  let l=TX,ti='Tất cả giao dịch treo',b=null;
+  if(key.startsWith('br:')){b=key.slice(3);l=TX.filter(t=>t.b===b);ti=`Chi nhánh ${b} – ${brName(b)}`}
+  else if(key==='old'){l=TX.slice(0,1);ti='Giao dịch treo lâu nhất'}
+  else if(key==='late'){l=TX.filter(t=>t.days>7);ti='Giao dịch treo quá 7 ngày'}
+  else if(key.startsWith('age')){const i=+key.slice(3);l=TX.filter(t=>t.ab===i);ti='Thời gian treo '+AGE[i][2]}
+  else if(key.startsWith('st')){const s=ST.find(x=>x.k===key.slice(2));l=TX.filter(t=>t.st===s);ti=s.vi}
+  else if(key.startsWith('who')){const w=key.slice(3);l=TX.filter(t=>t.st.who===w);ti=w==='ex'?'Kho xuất phải xuất kho':'Kho nhận phải nhập / xác nhận'}
+  else if(key.startsWith('tx:')){l=TX.filter(t=>t.i==key.slice(3));ti='Giao dịch '+(l[0]?.code||'')}
+  $('#dTitle').textContent=ti;
+  $('#dSub').textContent=`${l.length} giao dịch · ${l.reduce((s,t)=>s+t.items.length,0)} dòng hàng · tổng SL ${fmt(l.reduce((s,t)=>s+(+t.qty||0),0))}`;
+  $('#dWa').hidden=!b;$('#dWa').dataset.s=b||'';
+  $('#dBody').innerHTML=l.map(t=>`<div class="det"><div class="row" style="justify-content:space-between"><h4>${esc(t.b)} · <span class="mono">${esc(t.code)}</span></h4>
+    <div class="row"><span class="pill ${t.st.c}">${esc(t.st.vi)}</span><span class="days ${t.days>7?'d3':t.days>3?'d2':'d1'}">${t.days} ngày</span></div></div>
+    <div class="note">Ngày xuất <b>${esc(t.d)}</b> · Kho xuất: <b>${esc(t.ex)}</b> → Kho nhận: <b>${esc(t.im)}</b></div>
+    <div class="note">Lý do: ${esc(t.reason||'—')}${t.note?' · Ghi chú: '+esc(t.note):''} · Trách nhiệm: <b>${esc(t.st.who==='ex'?t.ex:t.im)}</b></div>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Mã hàng</th><th>Tên hàng</th><th style="text-align:right">Số lượng</th></tr></thead><tbody>
+    ${t.items.map((x,i)=>`<tr><td>${i+1}</td><td class="mono">${esc(x[0])}</td><td>${esc(x[1])}</td><td class="r">${fmt(x[2])}</td></tr>`).join('')}</tbody></table></div></div>`).join('')||'<p class="note">Không có giao dịch.</p>';
+  $('#dDet').showModal()}
+
+/* ---------- contacts ---------- */
+const GS=`function doPost(e){
+  var d=JSON.parse(e.postData.contents), p=PropertiesService.getScriptProperties();
+  var r=UrlFetchApp.fetch('https://graph.facebook.com/v21.0/'+p.getProperty('PHONE_ID')+'/messages',{
+    method:'post',contentType:'application/json',muteHttpExceptions:true,
+    headers:{Authorization:'Bearer '+p.getProperty('TOKEN')},
+    payload:JSON.stringify({messaging_product:'whatsapp',to:d.to,type:'text',text:{body:d.text}})});
+  return ContentService.createTextOutput(r.getContentText());
+}`;
+function openCt(){const keys=[...new Set([...Object.keys(BR),...TX.map(t=>t.b)])];
+  $('#ctList').innerHTML=keys.map(k=>`<div class="ct"><b>${esc(k)}</b><input data-n="${esc(k)}" placeholder="Người nhận – ${esc(brName(k))}" value="${esc(CT[k]?.n||'')}"><input data-p="${esc(k)}" inputmode="tel" placeholder="509xxxxxxxx" value="${esc(CT[k]?.p||'')}"></div>`).join('');
+  $('#ctSum').value=CT._sum||'';$('#ctSumName').value=CT._sumN||'';$('#ctMode').value=CT._mode||'wa';$('#ctApi').value=CT._api||'';$('#apiBox').hidden=$('#ctMode').value!=='api';$('#gs').textContent=GS;$('#dCt').showModal()}
+function saveCt(){const n={_sum:$('#ctSum').value.trim(),_sumN:$('#ctSumName').value.trim(),_mode:$('#ctMode').value,_api:$('#ctApi').value.trim()};
+  document.querySelectorAll('#ctList [data-p]').forEach(i=>{const k=i.dataset.p,nm=document.querySelector(`[data-n="${k}"]`).value.trim();if(i.value.trim()||nm)n[k]={n:nm,p:i.value.trim()}});
+  CT=n;store.set('ct',CT);render();$('#dCt').close();toast('Đã lưu danh bạ')}
+
+/* ---------- import ---------- */
+function parse(rows,name){const meta={file:name,period:''};const tx=[];let g=null,hdr=false;
+  for(const v of rows){const a=v[0];if(typeof a==='string'&&/^From date/i.test(a))meta.period=a;
+    if(!hdr){if(String(a).trim()==='No.')hdr=true;continue}
+    if(typeof a==='number'||/^\d+$/.test(String(a).trim()))tx.push({g,ex:v[1]||'',im:v[2]||'',d:fd(v[3]),code:v[4]||'',reason:v[5]||'',note:v[6]||'',qty:+v[11]||0,st:v[12]||'',items:[]});
+    else if(typeof a==='string'&&a.trim()&&!v[1])g=a.trim();
+    else if(v[9]&&tx.length)tx[tx.length-1].items.push([String(v[9]),v[10]||'',+v[11]||0])}
+  if(!tx.length)throw Error('Không tìm thấy dòng giao dịch (cần dòng tiêu đề "No.")');return{meta,tx}}
+const fd=v=>v instanceof Date?dd(v):String(v||'');
+function load(f){const r=new FileReader();r.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];
+  DATA=parse(XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true}),f.name);store.set('data',DATA);open.clear();prep();render();toast(`Đã nạp ${DATA.tx.length} giao dịch`)}catch(err){toast('Lỗi đọc file: '+err.message)}};r.readAsArrayBuffer(f)}
+function rowsOut(){return[['Chi nhánh','Mã giao dịch','Ngày xuất','Số ngày treo','Kho xuất','Kho nhận','Trạng thái','Trách nhiệm','Mã hàng','Tên hàng','Số lượng','Lý do','Ghi chú'],
+  ...filtered().flatMap(t=>t.items.map(x=>[t.b,t.code,t.d,t.days,t.ex,t.im,t.st.vi,t.st.who==='ex'?t.ex:t.im,x[0],x[1],x[2],t.reason,t.note]))]}
+
+/* ---------- events ---------- */
+$('#file').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
+const dr=$('#drop');['dragover','dragenter'].forEach(ev=>dr.addEventListener(ev,e=>{e.preventDefault();dr.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>dr.addEventListener(ev,()=>dr.classList.remove('over')));dr.addEventListener('drop',e=>{e.preventDefault();e.dataTransfer.files[0]&&load(e.dataTransfer.files[0])});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-s],[data-f],[data-b],[data-d],tr.tx,[data-close]');if(!t)return;
+  if(t.dataset.close!==undefined)t.closest('dialog').close();
+  else if(t.dataset.s){if(t.id==='dWa')$('#dDet').close();openMsg(t.dataset.s)}
+  else if(t.dataset.d)detail(t.dataset.d);
+  else if(t.dataset.f||t.dataset.b)detail('br:'+(t.dataset.f||t.dataset.b));
+  else if(t.matches('tr.tx'))detail('tx:'+t.dataset.i)});
+['#q','#fB','#fS','#fA'].forEach(s=>$(s).addEventListener('input',table));
+$('#mLang').onchange=()=>{store.set('lang',$('#mLang').value);fill()};$('#mDl').oninput=fill;$('#mTo').oninput=link;$('#mText').oninput=link;
+$('#mCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#mText').value);toast('Đã copy tin nhắn')}catch(e){$('#mText').select();toast('Hãy nhấn Ctrl+C')}};
+$('#mWa').addEventListener('click',()=>toast('Đang mở WhatsApp…'));
+$('#mApi').onclick=async()=>{const p=phone($('#mTo').value);if(!p)return toast('Chưa có số');try{await apiSend(p,$('#mText').value);toast('Đã gửi yêu cầu tới API – kiểm tra WhatsApp người nhận')}catch(e){toast('Không gọi được API: '+e.message)}};
+$('#bSummary').onclick=()=>openMsg('*');$('#bContacts').onclick=openCt;$('#ctSave').onclick=saveCt;
+$('#ctMode').onchange=()=>$('#apiBox').hidden=$('#ctMode').value!=='api';
+$('#bGs').onclick=async()=>{try{await navigator.clipboard.writeText(GS);toast('Đã copy mã')}catch(e){toast('Hãy chọn và copy thủ công')}};
+$('#ctExp').onclick=()=>{$('#ctJson').value=JSON.stringify(CT)};
+$('#ctImp').onclick=()=>{try{CT=JSON.parse($('#ctJson').value);store.set('ct',CT);$('#dCt').close();render();toast('Đã nạp danh bạ')}catch(e){toast('JSON không hợp lệ')}};
+$('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(rowsOut().map(r=>r.join('\t')).join('\n'));toast('Đã copy – dán vào Excel')}catch(e){toast('Trình duyệt chặn copy')}};
+$('#bXlsx').onclick=()=>{try{const ws=XLSX.utils.aoa_to_sheet(rowsOut()),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Giao dich treo');XLSX.writeFile(wb,`giao_dich_treo_${dd(today).replace(/\//g,'')}.xlsx`)}catch(e){toast('Không tải được ở đây – dùng Copy bảng')}};
+prep();render();
+}
+</script>
+</body>
+</html>
