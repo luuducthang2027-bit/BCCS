@@ -100,6 +100,8 @@ dialog::backdrop{background:#0008}
   <div class="row">
     <label class="drop" id="drop">Kéo thả file <b>giao_dich_treo.xls</b> vào đây hoặc
       <input type="file" id="file" accept=".xls,.xlsx" style="width:auto;min-height:0;border:0;padding:4px 0;font-size:13px"></label>
+    <select id="mon" style="width:auto;min-width:150px" title="Chọn tháng đã lưu"></select>
+    <button class="btn" id="bHist">Lịch sử tháng</button>
     <button class="btn" id="bContacts">☎ Danh bạ WhatsApp</button>
     <button class="btn wa" id="bSummary">Gửi tổng hợp</button>
   </div>
@@ -120,6 +122,12 @@ dialog::backdrop{background:#0008}
       <h2>Trách nhiệm xử lý</h2>
       <div id="resp"></div>
     </div>
+  </section>
+
+  <section class="panel" style="margin-top:14px" id="cmpBox">
+    <h2 id="cmpTitle">So với tháng trước</h2>
+    <div class="kpis" id="cmp"></div>
+    <div class="scroll" style="margin-top:12px"><table id="cmpTbl"><thead><tr><th>Chi nhánh</th><th style="text-align:right">Tháng trước</th><th style="text-align:right">Tháng này</th><th style="text-align:right">Tăng/giảm</th><th style="text-align:right">Còn treo từ tháng trước</th><th style="text-align:right">Mới phát sinh</th><th style="text-align:right">Đã xử lý</th></tr></thead><tbody></tbody></table></div>
   </section>
 
   <section style="margin-top:22px">
@@ -183,6 +191,17 @@ dialog::backdrop{background:#0008}
   </div>
   <div class="df"><button class="btn pri" id="ctSave">Lưu danh bạ</button></div>
 </dialog>
+<dialog id="dHist">
+  <div class="dh"><h3 style="margin:0">Lịch sử các tháng đã lưu</h3><button class="btn sm" data-close>✕</button></div>
+  <div class="db">
+    <p class="note">Mỗi lần nạp file, app tự lưu theo tháng của báo cáo (dòng “To date”). Nạp lại file cùng tháng sẽ ghi đè tháng đó. Dữ liệu lưu trên trình duyệt này — hãy sao lưu JSON để chuyển sang máy khác hoặc giữ an toàn.</p>
+    <div class="scroll"><table><thead><tr><th>Tháng</th><th>File</th><th style="text-align:right">Giao dịch</th><th style="text-align:right">Chi nhánh</th><th>Ngày lưu</th><th></th></tr></thead><tbody id="hList"></tbody></table></div>
+    <h3 style="margin:18px 0 6px">Sao lưu / khôi phục</h3>
+    <textarea id="hJson" style="min-height:90px" placeholder="JSON lịch sử"></textarea>
+    <div class="row" style="margin-top:6px"><button class="btn sm" id="hExp">Lấy JSON (copy)</button><button class="btn sm" id="hDl">Tải file sao lưu</button><button class="btn sm" id="hImp">Nạp JSON</button>
+    <label class="btn sm">Nạp file sao lưu<input type="file" id="hFile" accept=".json" hidden></label></div>
+  </div>
+</dialog>
 <dialog id="dDet" style="width:min(980px,96vw)">
   <div class="dh"><div><h3 style="margin:0" id="dTitle"></h3><div class="note" id="dSub"></div></div><div class="row"><button class="btn sm wa" id="dWa" hidden>Gửi WhatsApp</button><button class="btn sm" data-close>✕</button></div></div>
   <div class="db" id="dBody" style="max-height:78vh"></div>
@@ -200,22 +219,34 @@ const ST=[
 const OTHER={k:'ot',c:'p1',col:'var(--mut)',vi:'Khác',en:'Other',ht:'Lòt',who:'ex'};
 const AGE=[[0,3,'≤ 3 ngày'],[4,7,'4–7 ngày'],[8,15,'8–15 ngày'],[16,1e9,'> 15 ngày']];
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pd=s=>{const m=String(s).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?new Date(+m[3],m[2]-1,+m[1]):null};
 const fmt=n=>Number(n||0).toLocaleString('vi-VN');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('gdt_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('gdt_'+k,JSON.stringify(v))}catch(e){}}};
-let DATA=store.get('data',null)||SAMPLE, CT=store.get('ct',{}), TX=[], open=new Set();
+let CT=store.get('ct',{}), TX=[], PTX=[], open=new Set();
 const today=new Date();today.setHours(0,0,0,0);
-const pd=s=>{const m=String(s).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?new Date(+m[3],m[2]-1,+m[1]):null};
+const endOf=d=>{const m=String(d?.meta?.period||'').match(/To date:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);return m?pd(m[1]):null};
+const mkey=d=>{const e=endOf(d)||today;return e.getFullYear()+'-'+String(e.getMonth()+1).padStart(2,'0')};
+const mlabel=k=>'Tháng '+k.slice(5)+'/'+k.slice(0,4);
+let HIST=store.get('hist',null);
+if(!HIST){HIST={};const old=store.get('data',null);[SAMPLE,old].forEach(d=>{if(d){d.meta.saved=d.meta.saved||new Date().toISOString();HIST[mkey(d)]=d}});store.set('hist',HIST)}
+let MON=store.get('mon',null);if(!HIST[MON])MON=Object.keys(HIST).sort().pop();
+let DATA=HIST[MON];
+let ref=today;
 const dd=d=>d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'});
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
 const phone=p=>{p=String(p||'').replace(/\D/g,'');if(p.length===8)p='509'+p;return p};
 const brName=b=>BR[b]||b;
 
-function prep(){
-  TX=DATA.tx.map((t,i)=>{const st=ST.find(s=>s.m.test(t.st))||OTHER;const d=pd(t.d);const days=d?Math.max(0,Math.round((today-d)/864e5)):0;
+const mapTx=(D,rf)=>D.tx.map((t,i)=>{const st=ST.find(s=>s.m.test(t.st))||OTHER;const d=pd(t.d);const days=d?Math.max(0,Math.round((rf-d)/864e5)):0;
     const b=(t.g||t.im||'').trim().slice(0,3).toUpperCase();
     return {...t,i,b,st:st,raw:t.st,date:d,days,ab:AGE.findIndex(a=>days>=a[0]&&days<=a[1])}}).sort((a,b)=>b.days-a.days);
+function prep(){
+  const e=endOf(DATA);ref=e&&e<today?e:today;TX=mapTx(DATA,ref);
+  const ks=Object.keys(HIST).sort(),pk=ks[ks.indexOf(MON)-1];PTX=pk?mapTx(HIST[pk],endOf(HIST[pk])||ref):[];PTX.key=pk;
+  $('#mon').innerHTML=ks.slice().reverse().map(k=>`<option value="${k}">${mlabel(k)}</option>`).join('');$('#mon').value=MON;
   const p=(DATA.meta.period||'').replace('From date:','Từ').replace('To date:','đến');
-  $('#period').textContent=`${p} · Báo cáo: ${DATA.meta.file||'giao_dich_treo.xls'} · Tính ngày treo đến ${dd(today)}`;
+  $('#period').textContent=`${p} · Báo cáo: ${DATA.meta.file||'giao_dich_treo.xls'} · Tính ngày treo đến ${dd(ref)}`;
+  $('#title').textContent='Giao dịch hàng hóa đang treo – '+mlabel(MON);
 }
 const branches=()=>{const m={};TX.forEach(t=>(m[t.b]??=[]).push(t));return Object.entries(m).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]))};
 
@@ -240,7 +271,20 @@ function render(){
     <div class="row" style="margin-top:auto"><button class="btn sm" data-f="${esc(b)}">Xem chi tiết</button><button class="btn sm wa" data-s="${esc(b)}">Gửi WhatsApp</button></div></article>`}).join('');
   const fb=$('#fB').value;$('#fB').innerHTML='<option value="">Tất cả chi nhánh</option>'+bs.map(([b])=>`<option value="${esc(b)}">${esc(b)} – ${esc(brName(b))}</option>`).join('');$('#fB').value=fb;
   const fs=$('#fS').value;$('#fS').innerHTML='<option value="">Mọi trạng thái</option>'+ST.map(s=>`<option value="${s.k}">${s.vi}</option>`).join('');$('#fS').value=fs;
+  compare();
   table();
+}
+function compare(){
+  const box=$('#cmpBox');if(!PTX.key){box.hidden=true;return}box.hidden=false;
+  $('#cmpTitle').textContent=`So với ${mlabel(PTX.key)}`;
+  const cur=new Set(TX.map(t=>t.code)),prv=new Set(PTX.map(t=>t.code));
+  const still=TX.filter(t=>prv.has(t.code)),neu=TX.filter(t=>!prv.has(t.code)),done=PTX.filter(t=>!cur.has(t.code)),d=TX.length-PTX.length;
+  $('#cmp').innerHTML=[[PTX.length,mlabel(PTX.key),'','c:prev'],[(d>0?'+':'')+d,'Tăng/giảm số giao dịch',d>0?'hot':'','c:cur'],[still.length,'Còn treo từ tháng trước',still.length?'hot':'','c:still'],[neu.length,'Mới phát sinh','','c:new'],[done.length,'Đã xử lý xong','','c:done']]
+    .map(k=>`<div class="kpi ${k[2]}" data-d="${k[3]}" title="Bấm xem chi tiết"><div class="num">${esc(k[0])}</div><small>${esc(k[1])}</small></div>`).join('');
+  const bs=[...new Set([...TX,...PTX].map(t=>t.b))].sort();
+  $('#cmpTbl tbody').innerHTML=bs.map(b=>{const a=PTX.filter(t=>t.b===b).length,c=TX.filter(t=>t.b===b).length,s=still.filter(t=>t.b===b).length,n=neu.filter(t=>t.b===b).length,o=done.filter(t=>t.b===b).length,x=c-a;
+    return`<tr><td><b>${esc(b)}</b> <span class="note">${esc(brName(b))}</span></td><td class="r">${a}</td><td class="r">${c}</td><td class="r" style="color:${x>0?'var(--s3)':x<0?'var(--wa)':'inherit'};font-weight:600">${x>0?'+':''}${x}</td>
+    <td class="r">${s?`<a href="#" data-d="c:still:${esc(b)}" style="color:var(--s3);font-weight:700">${s}</a>`:0}</td><td class="r">${n?`<a href="#" data-d="c:new:${esc(b)}">${n}</a>`:0}</td><td class="r">${o?`<a href="#" data-d="c:done:${esc(b)}" style="color:var(--wa)">${o}</a>`:0}</td></tr>`}).join('');
 }
 function filtered(){const q=$('#q').value.trim().toLowerCase(),b=$('#fB').value,s=$('#fS').value,a=$('#fA').value;
   return TX.filter(t=>(!b||t.b===b)&&(!s||t.st.k===s)&&(a===''||t.ab==a)&&(!q||[t.code,t.ex,t.im,t.reason,t.note,...t.items.flat()].join(' ').toLowerCase().includes(q)))}
@@ -260,10 +304,10 @@ const T={
  ht:{hi:b=>`Pou atansyon: Branch ${b} (${brName(b)}),`,intro:(d,n)=>`Depatman Jesyon Byen (QLTS) enfòme w ke jiska ${d}, inite w la gen *${n} tranzaksyon machandiz ki an atant* nan sistèm nan:`,
    ex:'Sòti',im:'Resevwa',st:'Estati',goods:'Machandiz',day:'jou',ask:d=>`Tanpri verifye, fin fè sòti/antre a epi konfime nan sistèm nan *anvan ${d}*. Si gen pwoblèm, reponn Depatman QLTS.`,end:'Mèsi,\nDepatman QLTS',
    sum:(d,n,b)=>`Pou atansyon Direksyon an,\nTranzaksyon machandiz an atant jiska ${d}: *${n} tranzaksyon* nan *${b} inite*.`,line:(b,n,o)=>`• ${b} (${brName(b)}): ${n} tranzaksyon, pi ansyen an ${o} jou`}};
-function build(b,lang,dl){const L=T[lang],dln=new Date(today);dln.setDate(dln.getDate()+(+dl||0));
-  if(b==='*'){const bs=branches();return[L.sum(dd(today),TX.length,bs.length),'',...bs.map(([x,l])=>L.line(x,l.length,l[0].days)),'',L.end].join('\n')}
+function build(b,lang,dl){const L=T[lang],dln=new Date(today);/*deadline from today*/dln.setDate(dln.getDate()+(+dl||0));
+  if(b==='*'){const bs=branches();return[L.sum(dd(ref),TX.length,bs.length),'',...bs.map(([x,l])=>L.line(x,l.length,l[0].days)),'',L.end].join('\n')}
   const l=TX.filter(t=>t.b===b);
-  return[L.hi(b),L.intro(dd(today),l.length),'',...l.map((t,i)=>[`${i+1}. *${t.code}* – ${t.d} (${t.days} ${L.day})`,`   ${L.ex}: ${t.ex} → ${L.im}: ${t.im}`,`   ${L.st}: ${t.st[lang]}`,`   ${L.goods}: ${t.items.map(x=>`${x[0]} x${fmt(x[2])}`).join('; ')}`].join('\n')),'',L.ask(dd(dln)),'',L.end].join('\n')}
+  return[L.hi(b),L.intro(dd(ref),l.length),'',...l.map((t,i)=>[`${i+1}. *${t.code}* – ${t.d} (${t.days} ${L.day})`,`   ${L.ex}: ${t.ex} → ${L.im}: ${t.im}`,`   ${L.st}: ${t.st[lang]}`,`   ${L.goods}: ${t.items.map(x=>`${x[0]} x${fmt(x[2])}`).join('; ')}`].join('\n')),'',L.ask(dd(dln)),'',L.end].join('\n')}
 let cur=null;
 function openMsg(b){cur=b;const c=b==='*'?{n:CT._sumN,p:CT._sum}:(CT[b]||{});
   $('#mTitle').textContent=b==='*'?'Tin nhắn tổng hợp':`Tin nhắn gửi chi nhánh ${b}`;$('#mLang').value=store.get('lang','vi');$('#mTo').value=phone(c.p);
@@ -276,7 +320,11 @@ async function apiSend(p,t){await fetch(CT._api,{method:'POST',mode:'no-cors',he
 
 function detail(key){
   let l=TX,ti='Tất cả giao dịch treo',b=null;
-  if(key.startsWith('br:')){b=key.slice(3);l=TX.filter(t=>t.b===b);ti=`Chi nhánh ${b} – ${brName(b)}`}
+  if(key.startsWith('c:')){const [,w,bb]=key.split(':');const cur=new Set(TX.map(t=>t.code)),prv=new Set(PTX.map(t=>t.code));
+    l=w==='prev'?PTX:w==='cur'?TX:w==='still'?TX.filter(t=>prv.has(t.code)):w==='new'?TX.filter(t=>!prv.has(t.code)):PTX.filter(t=>!cur.has(t.code));
+    if(bb)l=l.filter(t=>t.b===bb);
+    ti={prev:'Giao dịch treo '+mlabel(PTX.key),cur:'Giao dịch treo '+mlabel(MON),still:'Còn treo từ '+mlabel(PTX.key),new:'Mới phát sinh trong '+mlabel(MON),done:'Đã xử lý xong (treo '+mlabel(PTX.key)+', nay hết treo)'}[w]+(bb?' – '+bb:'')}
+  else if(key.startsWith('br:')){b=key.slice(3);l=TX.filter(t=>t.b===b);ti=`Chi nhánh ${b} – ${brName(b)}`}
   else if(key==='old'){l=TX.slice(0,1);ti='Giao dịch treo lâu nhất'}
   else if(key==='late'){l=TX.filter(t=>t.days>7);ti='Giao dịch treo quá 7 ngày'}
   else if(key.startsWith('age')){const i=+key.slice(3);l=TX.filter(t=>t.ab===i);ti='Thời gian treo '+AGE[i][2]}
@@ -320,7 +368,8 @@ function parse(rows,name){const meta={file:name,period:''};const tx=[];let g=nul
   if(!tx.length)throw Error('Không tìm thấy dòng giao dịch (cần dòng tiêu đề "No.")');return{meta,tx}}
 const fd=v=>v instanceof Date?dd(v):String(v||'');
 function load(f){const r=new FileReader();r.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];
-  DATA=parse(XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true}),f.name);store.set('data',DATA);open.clear();prep();render();toast(`Đã nạp ${DATA.tx.length} giao dịch`)}catch(err){toast('Lỗi đọc file: '+err.message)}};r.readAsArrayBuffer(f)}
+  const D=parse(XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true}),f.name);D.meta.saved=new Date().toISOString();const k=mkey(D),had=!!HIST[k];
+  HIST[k]=D;saveHist();MON=k;store.set('mon',MON);DATA=D;open.clear();prep();render();toast(`${had?'Đã cập nhật':'Đã lưu'} ${mlabel(k)}: ${D.tx.length} giao dịch`)}catch(err){toast('Lỗi đọc file: '+err.message)}};r.readAsArrayBuffer(f)}
 function rowsOut(){return[['Chi nhánh','Mã giao dịch','Ngày xuất','Số ngày treo','Kho xuất','Kho nhận','Trạng thái','Trách nhiệm','Mã hàng','Tên hàng','Số lượng','Lý do','Ghi chú'],
   ...filtered().flatMap(t=>t.items.map(x=>[t.b,t.code,t.d,t.days,t.ex,t.im,t.st.vi,t.st.who==='ex'?t.ex:t.im,x[0],x[1],x[2],t.reason,t.note]))]}
 
@@ -331,7 +380,7 @@ const dr=$('#drop');['dragover','dragenter'].forEach(ev=>dr.addEventListener(ev,
 document.addEventListener('click',e=>{const t=e.target.closest('[data-s],[data-f],[data-b],[data-d],tr.tx,[data-close]');if(!t)return;
   if(t.dataset.close!==undefined)t.closest('dialog').close();
   else if(t.dataset.s){if(t.id==='dWa')$('#dDet').close();openMsg(t.dataset.s)}
-  else if(t.dataset.d)detail(t.dataset.d);
+  else if(t.dataset.d){e.preventDefault();detail(t.dataset.d)}
   else if(t.dataset.f||t.dataset.b)detail('br:'+(t.dataset.f||t.dataset.b));
   else if(t.matches('tr.tx'))detail('tx:'+t.dataset.i)});
 ['#q','#fB','#fS','#fA'].forEach(s=>$(s).addEventListener('input',table));
@@ -346,6 +395,22 @@ $('#ctExp').onclick=()=>{$('#ctJson').value=JSON.stringify(CT)};
 $('#ctImp').onclick=()=>{try{CT=JSON.parse($('#ctJson').value);store.set('ct',CT);$('#dCt').close();render();toast('Đã nạp danh bạ')}catch(e){toast('JSON không hợp lệ')}};
 $('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(rowsOut().map(r=>r.join('\t')).join('\n'));toast('Đã copy – dán vào Excel')}catch(e){toast('Trình duyệt chặn copy')}};
 $('#bXlsx').onclick=()=>{try{const ws=XLSX.utils.aoa_to_sheet(rowsOut()),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Giao dich treo');XLSX.writeFile(wb,`giao_dich_treo_${dd(today).replace(/\//g,'')}.xlsx`)}catch(e){toast('Không tải được ở đây – dùng Copy bảng')}};
+function saveHist(){store.set('hist',HIST);try{localStorage.getItem('gdt_hist')||toast('Trình duyệt không cho lưu – hãy sao lưu JSON')}catch(e){}}
+function openHist(){const ks=Object.keys(HIST).sort().reverse();
+  $('#hList').innerHTML=ks.map(k=>{const d=HIST[k];return`<tr><td><b>${mlabel(k)}</b></td><td>${esc(d.meta.file||'')}</td><td class="r">${d.tx.length}</td><td class="r">${new Set(d.tx.map(t=>(t.g||t.im||'').slice(0,3))).size}</td><td>${d.meta.saved?esc(new Date(d.meta.saved).toLocaleString('vi-VN')):''}</td>
+  <td class="row" style="flex-wrap:nowrap"><button class="btn sm" data-hv="${k}">Xem</button><button class="btn sm" data-hx="${k}">Xóa</button></td></tr>`}).join('');$('#dHist').showModal()}
+function setMon(k){MON=k;store.set('mon',k);DATA=HIST[k];open.clear();prep();render()}
+$('#mon').onchange=e=>setMon(e.target.value);$('#bHist').onclick=openHist;
+$('#hList').addEventListener('click',e=>{const v=e.target.closest('[data-hv]'),x=e.target.closest('[data-hx]');
+  if(v){$('#dHist').close();setMon(v.dataset.hv)}
+  if(x){if(x.dataset.ok!=='1'){x.dataset.ok='1';x.textContent='Bấm lần nữa để xóa';return}
+    if(Object.keys(HIST).length<2)return toast('Phải giữ lại ít nhất 1 tháng');delete HIST[x.dataset.hx];saveHist();if(!HIST[MON])MON=Object.keys(HIST).sort().pop();setMon(MON);openHist()}});
+const hjson=()=>JSON.stringify({app:'giao_dich_treo',v:1,hist:HIST,ct:CT});
+$('#hExp').onclick=async()=>{$('#hJson').value=hjson();try{await navigator.clipboard.writeText($('#hJson').value);toast('Đã copy JSON lịch sử')}catch(e){$('#hJson').select()}};
+$('#hDl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([hjson()],{type:'application/json'}));a.download='giao_dich_treo_lichsu.json';a.click()}catch(e){toast('Không tải được ở đây – dùng Lấy JSON')}};
+const impHist=s=>{try{const o=JSON.parse(s),h=o.hist||o;let n=0;for(const k in h)if(h[k]?.tx){HIST[k]=h[k];n++}if(o.ct)CT={...o.ct,...CT};if(!n)throw 0;saveHist();store.set('ct',CT);$('#dHist').close();setMon(Object.keys(HIST).sort().pop());toast(`Đã nạp ${n} tháng`)}catch(e){toast('JSON không hợp lệ')}};
+$('#hImp').onclick=()=>impHist($('#hJson').value);
+$('#hFile').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(impHist)};
 prep();render();
 }
 </script>
