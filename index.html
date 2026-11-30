@@ -96,6 +96,7 @@ dialog::backdrop{background:#0008}
     <div class="note">NATCOM S.A · PHÒNG QUẢN LÝ TÀI SẢN</div>
     <h1 id="title">Giao dịch hàng hóa đang treo</h1>
     <div class="sub" id="period"></div>
+    <div class="note" id="sync"></div>
   </div>
   <div class="row">
     <label class="drop" id="drop">Kéo thả file <b>giao_dich_treo.xls</b> vào đây hoặc
@@ -181,7 +182,7 @@ dialog::backdrop{background:#0008}
     <select id="ctMode"><option value="wa">Mở WhatsApp với tin soạn sẵn (không cần cài đặt)</option><option value="api">Gửi tự động qua WhatsApp Cloud API (Apps Script)</option></select>
     <div id="apiBox" hidden style="margin-top:8px">
       <input id="ctApi" placeholder="URL Web App Apps Script (…/exec)">
-      <p class="note">Dán đoạn mã dưới vào Apps Script, đặt Script Properties <b>PHONE_ID</b> và <b>TOKEN</b> của WhatsApp Business, Deploy → Web app (Anyone). Lưu ý: Cloud API chỉ gửi tin văn bản tự do khi người nhận đã nhắn cho số doanh nghiệp trong 24 giờ qua; ngoài khoảng đó phải dùng template đã duyệt. Chế độ này không chạy khi mở app trong khung xem trước của Claude, chỉ chạy bản HTML offline / GitHub.</p>
+      <p class="note">Dùng chung Apps Script với Google Sheet (mục Lịch sử tháng) — để trống URL ở đây thì dùng URL đó. Đặt Script Properties <b>PHONE_ID</b> và <b>TOKEN</b> của WhatsApp Business, Deploy → Web app (Anyone). Lưu ý: Cloud API chỉ gửi tin văn bản tự do khi người nhận đã nhắn cho số doanh nghiệp trong 24 giờ qua; ngoài khoảng đó phải dùng template đã duyệt. Chế độ này không chạy khi mở app trong khung xem trước của Claude, chỉ chạy bản HTML offline / GitHub.</p>
       <pre class="mono" id="gs" style="background:var(--soft);padding:10px;border-radius:10px;white-space:pre-wrap"></pre>
       <button class="btn sm" id="bGs">Copy mã Apps Script</button>
     </div>
@@ -196,6 +197,10 @@ dialog::backdrop{background:#0008}
   <div class="db">
     <p class="note">Mỗi lần nạp file, app tự lưu theo tháng của báo cáo (dòng “To date”). Nạp lại file cùng tháng sẽ ghi đè tháng đó. Dữ liệu lưu trên trình duyệt này — hãy sao lưu JSON để chuyển sang máy khác hoặc giữ an toàn.</p>
     <div class="scroll"><table><thead><tr><th>Tháng</th><th>File</th><th style="text-align:right">Giao dịch</th><th style="text-align:right">Chi nhánh</th><th>Ngày lưu</th><th></th></tr></thead><tbody id="hList"></tbody></table></div>
+    <h3 style="margin:18px 0 6px">Google Sheet</h3>
+    <p class="note">Dán URL Web App Apps Script của Google Sheet (…/exec). Có URL thì mỗi lần nạp file app tự lưu tháng đó lên Sheet (sheet <b>DuLieu</b> chi tiết từng dòng hàng, <b>TongHop</b> theo chi nhánh), và khi mở app tự tải lịch sử từ Sheet. Không chạy trong khung xem trước của Claude — dùng bản HTML offline/GitHub.</p>
+    <input id="gsUrl" placeholder="https://script.google.com/macros/s/…/exec">
+    <div class="row" style="margin-top:6px"><button class="btn sm pri" id="gsSave">Lưu URL</button><button class="btn sm" id="gsPull">Tải từ Google Sheet</button><button class="btn sm" id="gsPush">Đẩy tất cả tháng lên Sheet</button><button class="btn sm" id="gsCode">Copy mã Apps Script</button></div>
     <h3 style="margin:18px 0 6px">Sao lưu / khôi phục</h3>
     <textarea id="hJson" style="min-height:90px" placeholder="JSON lịch sử"></textarea>
     <div class="row" style="margin-top:6px"><button class="btn sm" id="hExp">Lấy JSON (copy)</button><button class="btn sm" id="hDl">Tải file sao lưu</button><button class="btn sm" id="hImp">Nạp JSON</button>
@@ -313,10 +318,20 @@ function openMsg(b){cur=b;const c=b==='*'?{n:CT._sumN,p:CT._sum}:(CT[b]||{});
   $('#mTitle').textContent=b==='*'?'Tin nhắn tổng hợp':`Tin nhắn gửi chi nhánh ${b}`;$('#mLang').value=store.get('lang','vi');$('#mTo').value=phone(c.p);
   fill();$('#dMsg').showModal()}
 function fill(){$('#mText').value=build(cur,$('#mLang').value,$('#mDl').value);link()}
-function link(){const p=phone($('#mTo').value),t=$('#mText').value,a=$('#mWa'),api=CT._mode==='api'&&CT._api;
+function link(){const p=phone($('#mTo').value),t=$('#mText').value,a=$('#mWa'),api=CT._mode==='api'&&(CT._api||CT._gs);
   a.href=p?`https://wa.me/${p}?text=${encodeURIComponent(t)}`:'#';a.setAttribute('aria-disabled',p?'false':'true');$('#mApi').hidden=!api;
   $('#mHint').textContent=p?`Bấm “Mở WhatsApp & gửi”: WhatsApp mở sẵn tin tới +${p}, chỉ cần nhấn Gửi.${api?' Hoặc “Gửi tự động (API)” để gửi thẳng không cần mở WhatsApp.':''}`:'Chưa có số — nhập số vào ô “Gửi tới số” hoặc lưu trong Danh bạ.'}
-async function apiSend(p,t){await fetch(CT._api,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({to:p,text:t})})}
+async function apiSend(p,t){await fetch(CT._api||CT._gs,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'wa',to:p,text:t})})}
+/* ---------- Google Sheet ---------- */
+const sync=s=>{$('#sync').textContent=s?'☁ '+s:''};
+function rowsOf(k){const D=HIST[k],e=endOf(D),rf=e&&e<today?e:today,sv=(D.meta.saved||'').replace('T',' ').slice(0,16);
+  return mapTx(D,rf).flatMap(t=>(t.items.length?t.items:[['','','']]).map(x=>[k,t.b,t.code,t.d,t.days,t.ex,t.im,t.raw,t.st.vi,t.st.who==='ex'?t.ex:t.im,t.reason,t.note,t.qty,x[0],x[1],x[2],t.g||'',D.meta.period||'',D.meta.file||'',sv]))}
+async function gsPost(o){if(!CT._gs)return false;await fetch(CT._gs,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)});return true}
+async function gsSaveMonth(k){try{if(await gsPost({action:'save',month:k,rows:rowsOf(k)})){sync(`Đã lưu ${mlabel(k)} lên Google Sheet lúc ${new Date().toLocaleTimeString('vi-VN')}`);return true}}catch(e){sync('Lỗi lưu Google Sheet: '+e.message)}return false}
+async function gsPull(silent){if(!CT._gs){silent||toast('Chưa có URL Google Sheet');return}
+  try{sync('Đang tải từ Google Sheet…');const r=await fetch(CT._gs);const o=await r.json();const h=o.hist||{};let n=0;for(const k in h)if(h[k].tx?.length){HIST[k]=h[k];n++}
+    store.set('hist',HIST);if(!HIST[MON])MON=Object.keys(HIST).sort().pop();setMon(MON);sync(`Đã đồng bộ ${n} tháng từ Google Sheet lúc ${new Date().toLocaleTimeString('vi-VN')}`)}
+  catch(e){sync('Không tải được từ Google Sheet ('+e.message+') – đang dùng dữ liệu trên máy')}}
 
 function detail(key){
   let l=TX,ti='Tất cả giao dịch treo',b=null;
@@ -343,17 +358,10 @@ function detail(key){
   $('#dDet').showModal()}
 
 /* ---------- contacts ---------- */
-const GS=`function doPost(e){
-  var d=JSON.parse(e.postData.contents), p=PropertiesService.getScriptProperties();
-  var r=UrlFetchApp.fetch('https://graph.facebook.com/v21.0/'+p.getProperty('PHONE_ID')+'/messages',{
-    method:'post',contentType:'application/json',muteHttpExceptions:true,
-    headers:{Authorization:'Bearer '+p.getProperty('TOKEN')},
-    payload:JSON.stringify({messaging_product:'whatsapp',to:d.to,type:'text',text:{body:d.text}})});
-  return ContentService.createTextOutput(r.getContentText());
-}`;
+const GS="/**\n * Giao dịch hàng hóa treo – backend Google Sheet (Phòng QLTS)\n * Dán vào Extensions → Apps Script của Google Sheet, Deploy → Web app\n * (Execute as: Me, Who has access: Anyone). Dán URL /exec vào app.\n * Gửi WhatsApp tự động (tuỳ chọn): Project Settings → Script properties\n *   PHONE_ID = Phone number ID, TOKEN = access token của WhatsApp Cloud API.\n */\nconst SH = 'DuLieu', SUM = 'TongHop';\nconst HD = ['Tháng','Chi nhánh','Mã giao dịch','Ngày xuất','Số ngày treo','Kho xuất','Kho nhận',\n  'Trạng thái gốc','Trạng thái','Trách nhiệm','Lý do','Ghi chú','SL lệnh','Mã hàng','Tên hàng',\n  'Số lượng','Nhóm','Kỳ báo cáo','File','Ngày lưu'];\n\nfunction sheet_() {\n  const ss = SpreadsheetApp.getActive();\n  let s = ss.getSheetByName(SH);\n  if (!s) {\n    s = ss.getSheets()[0];\n    if (s.getName() !== SUM && String(s.getRange(1, 1).getValue()) === 'Tháng') s.setName(SH);\n    else s = ss.insertSheet(SH);\n  }\n  if (s.getLastRow() === 0) { s.appendRow(HD); s.setFrozenRows(1); }\n  return s;\n}\nfunction fm_(v, f) { return v instanceof Date ? Utilities.formatDate(v, Session.getScriptTimeZone(), f) : String(v); }\nconst mon_ = v => fm_(v, 'yyyy-MM').slice(0, 7);\nfunction out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\n\n/** Đọc toàn bộ lịch sử các tháng cho app */\nfunction doGet() {\n  const v = sheet_().getDataRange().getValues(); v.shift();\n  const H = {};\n  v.forEach(r => {\n    const m = mon_(r[0]); if (!m) return;\n    const D = H[m] || (H[m] = { meta: { period: String(r[17]), file: String(r[18]), saved: fm_(r[19], \"yyyy-MM-dd'T'HH:mm:ss\") }, tx: [], _: {} });\n    const code = String(r[2]);\n    let t = D._[code];\n    if (!t) { t = D._[code] = { g: String(r[16]), ex: String(r[5]), im: String(r[6]), d: fm_(r[3], 'dd/MM/yyyy'), code,\n      reason: String(r[10]), note: String(r[11]), qty: +r[12] || 0, st: String(r[7]), items: [] }; D.tx.push(t); }\n    if (r[13] !== '') t.items.push([String(r[13]), String(r[14]), +r[15] || 0]);\n  });\n  for (const k in H) delete H[k]._;\n  return out_({ ok: true, hist: H });\n}\n\n/** action: save {month, rows} | delete {month} | wa {to, text} */\nfunction doPost(e) {\n  const d = JSON.parse(e.postData.contents);\n  if (d.action === 'wa') return out_(wa_(d.to, d.text));\n  const lock = LockService.getScriptLock(); lock.waitLock(20000);\n  try {\n    const keep = others_(d.month);\n    if (d.action === 'save') keep.push(...d.rows);\n    keep.sort((a, b) => String(b[0]).localeCompare(String(a[0])) || String(a[1]).localeCompare(String(b[1])));\n    rewrite_(keep); summary_(keep);\n    return out_({ ok: true, rows: keep.length });\n  } finally { lock.releaseLock(); }\n}\nfunction others_(m) {\n  const v = sheet_().getDataRange().getValues(); v.shift();\n  return v.filter(r => r[0] !== '' && mon_(r[0]) !== m)\n    .map(r => r.map((x, i) => i === 0 ? mon_(x) : i === 3 ? fm_(x, 'dd/MM/yyyy') : i === 19 ? fm_(x, 'yyyy-MM-dd HH:mm') : x));\n}\nfunction rewrite_(rows) {\n  const s = sheet_(); s.clearContents();\n  const n = rows.length;\n  s.getRange(1, 1, 1, HD.length).setValues([HD]).setFontWeight('bold');\n  if (n) {\n    s.getRange(2, 1, n, 1).setNumberFormat('@'); s.getRange(2, 4, n, 1).setNumberFormat('@');\n    s.getRange(2, 1, n, HD.length).setValues(rows.map(r => HD.map((_, i) => r[i] ?? '')));\n  }\n  s.setFrozenRows(1);\n}\nfunction summary_(rows) {\n  const ss = SpreadsheetApp.getActive();\n  const s = ss.getSheetByName(SUM) || ss.insertSheet(SUM);\n  const M = {};\n  rows.forEach(r => {\n    const k = r[0] + '|' + r[1], o = M[k] || (M[k] = { m: r[0], b: r[1], tx: {}, items: 0, qty: 0, max: 0 });\n    if (!o.tx[r[2]]) { o.tx[r[2]] = +r[4] || 0; o.qty += +r[12] || 0; }\n    o.items++; o.max = Math.max(o.max, +r[4] || 0);\n  });\n  const out = [['Tháng', 'Chi nhánh', 'Số giao dịch treo', 'Dòng hàng', 'Tổng SL lệnh', 'Treo lâu nhất (ngày)', 'Giao dịch > 7 ngày']];\n  Object.values(M).forEach(o => { const t = Object.values(o.tx); out.push([o.m, o.b, t.length, o.items, o.qty, o.max, t.filter(x => x > 7).length]); });\n  s.clearContents();\n  s.getRange(2, 1, Math.max(out.length - 1, 1), 1).setNumberFormat('@');\n  s.getRange(1, 1, out.length, out[0].length).setValues(out);\n  s.getRange(1, 1, 1, out[0].length).setFontWeight('bold'); s.setFrozenRows(1);\n}\nfunction wa_(to, text) {\n  const p = PropertiesService.getScriptProperties();\n  const r = UrlFetchApp.fetch('https://graph.facebook.com/v21.0/' + p.getProperty('PHONE_ID') + '/messages', {\n    method: 'post', contentType: 'application/json', muteHttpExceptions: true,\n    headers: { Authorization: 'Bearer ' + p.getProperty('TOKEN') },\n    payload: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'text', text: { body: text } })\n  });\n  return { ok: r.getResponseCode() < 300, res: r.getContentText() };\n}\n";
 function openCt(){const keys=[...new Set([...Object.keys(BR),...TX.map(t=>t.b)])];
   $('#ctList').innerHTML=keys.map(k=>`<div class="ct"><b>${esc(k)}</b><input data-n="${esc(k)}" placeholder="Người nhận – ${esc(brName(k))}" value="${esc(CT[k]?.n||'')}"><input data-p="${esc(k)}" inputmode="tel" placeholder="509xxxxxxxx" value="${esc(CT[k]?.p||'')}"></div>`).join('');
-  $('#ctSum').value=CT._sum||'';$('#ctSumName').value=CT._sumN||'';$('#ctMode').value=CT._mode||'wa';$('#ctApi').value=CT._api||'';$('#apiBox').hidden=$('#ctMode').value!=='api';$('#gs').textContent=GS;$('#dCt').showModal()}
+  $('#ctSum').value=CT._sum||'';$('#ctSumName').value=CT._sumN||'';$('#ctMode').value=CT._mode||'wa';$('#ctApi').value=CT._api||'';$('#apiBox').hidden=$('#ctMode').value!=='api';$('#gs').textContent=GS.slice(GS.indexOf('function wa_'));$('#dCt').showModal()}
 function saveCt(){const n={_sum:$('#ctSum').value.trim(),_sumN:$('#ctSumName').value.trim(),_mode:$('#ctMode').value,_api:$('#ctApi').value.trim()};
   document.querySelectorAll('#ctList [data-p]').forEach(i=>{const k=i.dataset.p,nm=document.querySelector(`[data-n="${k}"]`).value.trim();if(i.value.trim()||nm)n[k]={n:nm,p:i.value.trim()}});
   CT=n;store.set('ct',CT);render();$('#dCt').close();toast('Đã lưu danh bạ')}
@@ -369,7 +377,7 @@ function parse(rows,name){const meta={file:name,period:''};const tx=[];let g=nul
 const fd=v=>v instanceof Date?dd(v):String(v||'');
 function load(f){const r=new FileReader();r.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];
   const D=parse(XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true}),f.name);D.meta.saved=new Date().toISOString();const k=mkey(D),had=!!HIST[k];
-  HIST[k]=D;saveHist();MON=k;store.set('mon',MON);DATA=D;open.clear();prep();render();toast(`${had?'Đã cập nhật':'Đã lưu'} ${mlabel(k)}: ${D.tx.length} giao dịch`)}catch(err){toast('Lỗi đọc file: '+err.message)}};r.readAsArrayBuffer(f)}
+  HIST[k]=D;saveHist();MON=k;store.set('mon',MON);DATA=D;open.clear();prep();render();toast(`${had?'Đã cập nhật':'Đã lưu'} ${mlabel(k)}: ${D.tx.length} giao dịch`);gsSaveMonth(k)}catch(err){toast('Lỗi đọc file: '+err.message)}};r.readAsArrayBuffer(f)}
 function rowsOut(){return[['Chi nhánh','Mã giao dịch','Ngày xuất','Số ngày treo','Kho xuất','Kho nhận','Trạng thái','Trách nhiệm','Mã hàng','Tên hàng','Số lượng','Lý do','Ghi chú'],
   ...filtered().flatMap(t=>t.items.map(x=>[t.b,t.code,t.d,t.days,t.ex,t.im,t.st.vi,t.st.who==='ex'?t.ex:t.im,x[0],x[1],x[2],t.reason,t.note]))]}
 
@@ -398,20 +406,25 @@ $('#bXlsx').onclick=()=>{try{const ws=XLSX.utils.aoa_to_sheet(rowsOut()),wb=XLSX
 function saveHist(){store.set('hist',HIST);try{localStorage.getItem('gdt_hist')||toast('Trình duyệt không cho lưu – hãy sao lưu JSON')}catch(e){}}
 function openHist(){const ks=Object.keys(HIST).sort().reverse();
   $('#hList').innerHTML=ks.map(k=>{const d=HIST[k];return`<tr><td><b>${mlabel(k)}</b></td><td>${esc(d.meta.file||'')}</td><td class="r">${d.tx.length}</td><td class="r">${new Set(d.tx.map(t=>(t.g||t.im||'').slice(0,3))).size}</td><td>${d.meta.saved?esc(new Date(d.meta.saved).toLocaleString('vi-VN')):''}</td>
-  <td class="row" style="flex-wrap:nowrap"><button class="btn sm" data-hv="${k}">Xem</button><button class="btn sm" data-hx="${k}">Xóa</button></td></tr>`}).join('');$('#dHist').showModal()}
+  <td class="row" style="flex-wrap:nowrap"><button class="btn sm" data-hv="${k}">Xem</button><button class="btn sm" data-hx="${k}">Xóa</button></td></tr>`}).join('');$('#gsUrl').value=CT._gs||'';$('#dHist').showModal()}
 function setMon(k){MON=k;store.set('mon',k);DATA=HIST[k];open.clear();prep();render()}
 $('#mon').onchange=e=>setMon(e.target.value);$('#bHist').onclick=openHist;
 $('#hList').addEventListener('click',e=>{const v=e.target.closest('[data-hv]'),x=e.target.closest('[data-hx]');
   if(v){$('#dHist').close();setMon(v.dataset.hv)}
   if(x){if(x.dataset.ok!=='1'){x.dataset.ok='1';x.textContent='Bấm lần nữa để xóa';return}
-    if(Object.keys(HIST).length<2)return toast('Phải giữ lại ít nhất 1 tháng');delete HIST[x.dataset.hx];saveHist();if(!HIST[MON])MON=Object.keys(HIST).sort().pop();setMon(MON);openHist()}});
+    if(Object.keys(HIST).length<2)return toast('Phải giữ lại ít nhất 1 tháng');gsPost({action:'delete',month:x.dataset.hx}).catch(()=>{});delete HIST[x.dataset.hx];saveHist();if(!HIST[MON])MON=Object.keys(HIST).sort().pop();setMon(MON);openHist()}});
 const hjson=()=>JSON.stringify({app:'giao_dich_treo',v:1,hist:HIST,ct:CT});
 $('#hExp').onclick=async()=>{$('#hJson').value=hjson();try{await navigator.clipboard.writeText($('#hJson').value);toast('Đã copy JSON lịch sử')}catch(e){$('#hJson').select()}};
 $('#hDl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([hjson()],{type:'application/json'}));a.download='giao_dich_treo_lichsu.json';a.click()}catch(e){toast('Không tải được ở đây – dùng Lấy JSON')}};
 const impHist=s=>{try{const o=JSON.parse(s),h=o.hist||o;let n=0;for(const k in h)if(h[k]?.tx){HIST[k]=h[k];n++}if(o.ct)CT={...o.ct,...CT};if(!n)throw 0;saveHist();store.set('ct',CT);$('#dHist').close();setMon(Object.keys(HIST).sort().pop());toast(`Đã nạp ${n} tháng`)}catch(e){toast('JSON không hợp lệ')}};
 $('#hImp').onclick=()=>impHist($('#hJson').value);
 $('#hFile').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(impHist)};
+$('#gsSave').onclick=()=>{CT._gs=$('#gsUrl').value.trim();store.set('ct',CT);toast(CT._gs?'Đã lưu URL Google Sheet':'Đã bỏ URL');if(CT._gs)gsPull()};
+$('#gsPull').onclick=()=>{CT._gs=$('#gsUrl').value.trim()||CT._gs;gsPull()};
+$('#gsPush').onclick=async()=>{CT._gs=$('#gsUrl').value.trim()||CT._gs;if(!CT._gs)return toast('Chưa có URL');store.set('ct',CT);for(const k of Object.keys(HIST).sort())await gsSaveMonth(k);toast('Đã đẩy '+Object.keys(HIST).length+' tháng lên Google Sheet')};
+$('#gsCode').onclick=async()=>{try{await navigator.clipboard.writeText(GS);toast('Đã copy mã Apps Script')}catch(e){$('#hJson').value=GS;toast('Mã đã đưa vào ô JSON – hãy copy')}};
 prep();render();
+if(CT._gs)gsPull(true);else sync('Chưa kết nối Google Sheet – vào “Lịch sử tháng” để dán URL');
 }
 </script>
 </body>
