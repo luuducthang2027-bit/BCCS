@@ -227,7 +227,8 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>
 const pd=s=>{const m=String(s).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?new Date(+m[3],m[2]-1,+m[1]):null};
 const fmt=n=>Number(n||0).toLocaleString('vi-VN');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('gdt_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('gdt_'+k,JSON.stringify(v))}catch(e){}}};
-let CT=store.get('ct',{}), TX=[], PTX=[], open=new Set();
+const GS_URL='https://script.google.com/macros/s/AKfycbys4m1D_kPDfiwJk9wuGgZAZq6xSECR-X0PWrRL8_95Cf3FfDdrXz1PJQN-fiO7yDuxeg/exec';
+let CT=store.get('ct',{});if(!CT._gs)CT._gs=GS_URL;let TX=[], PTX=[], open=new Set();
 const today=new Date();today.setHours(0,0,0,0);
 const endOf=d=>{const m=String(d?.meta?.period||'').match(/To date:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);return m?pd(m[1]):null};
 const mkey=d=>{const e=endOf(d)||today;return e.getFullYear()+'-'+String(e.getMonth()+1).padStart(2,'0')};
