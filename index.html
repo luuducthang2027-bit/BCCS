@@ -15,7 +15,7 @@
    LAYOUT: header → KPIs → board + age/status → branch cards → detail table */
 :root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#0d0e18);--card:light-dark(#fff,#161829);--ink:light-dark(#14110f,#eceef8);--mut:light-dark(#5d6275,#9aa0b8);--line:light-dark(#e3e6ef,#272a40);--acc:light-dark(#1d2bd8,#8d97ff);--s1:light-dark(#1d2bd8,#8d97ff);--s2:light-dark(#d98a00,#f0b34a);--s3:light-dark(#c62f3b,#ff7480);--wa:#1fa855;--soft:light-dark(#eef0ff,#1e2140)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif}
 h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin:0;text-wrap:balance}
@@ -89,8 +89,11 @@ body:not(.admin) .adm{display:none!important}
 td.neg{color:var(--s3);font-weight:600}td.pos{color:var(--wa);font-weight:600}tr.sk{cursor:pointer}tr.sk:hover td{background:var(--soft)}
 .rep{background:#fff;color:#111;max-width:900px;margin:auto;padding:48px 56px;font:15px/1.5 "Times New Roman",Times,serif;box-shadow:0 2px 18px #0002;border-radius:4px}
 .rep h3,.rep h4{color:#1f3a68;font-family:"Times New Roman",Times,serif}.rep h3{font-size:20px;text-align:center;margin:18px 0 4px}.rep h4{font-size:16px;margin:16px 0 6px}
-.rep table{border-collapse:collapse;width:100%;font-size:13.5px;margin:6px 0}.rep th,.rep td{border:1px solid #9aa3b5;padding:4px 6px;color:#111}.rep th{background:#e8edf6;color:#1f3a68;font-size:13px}.rep th[align=right]{text-align:right}.rep th[align=left]{text-align:left}
+.rep table{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0}.rep td{overflow-wrap:anywhere}.rep th,.rep td{border:1px solid #9aa3b5;padding:4px 6px;color:#111}.rep th{background:#e8edf6;color:#1f3a68;font-size:13px}.rep th[align=right]{text-align:right}.rep th[align=left]{text-align:left}
 .rep .hd2{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;font-size:14px}.rep .sig{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:30px;font-weight:700}
+#rpBrList .bi{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px;border-radius:8px;cursor:pointer;border:1px solid transparent}#rpBrList .bi:hover{background:var(--soft)}#rpBrList .bi.on{border-color:var(--acc);background:var(--soft)}
+.rep .pb{page-break-before:always;break-before:page}
+@media print{#repAll,#repAll *{visibility:visible}#repAll{position:absolute;left:0;top:0;box-shadow:none;padding:0;max-width:none}#repAll:not([hidden])~*{display:none}}
 .rep [contenteditable]:focus{outline:2px dashed #1f3a68}
 @media print{body *{visibility:hidden}.rep,.rep *{visibility:visible}.rep{position:absolute;left:0;top:0;box-shadow:none;padding:0;max-width:none}}
 @media(max-width:600px){.rep{padding:22px 14px}.rep .hd2{grid-template-columns:1fr}}
@@ -220,12 +223,14 @@ input,select{min-height:36px;padding:6px 9px;font-size:14px;border-radius:8px}
   </div>
 </div></main>
 <main class="band" id="vRep" hidden><div class="wrap">
-  <div class="toolbar"><h2>Báo cáo tháng</h2></div>
-  <div class="row" style="justify-content:space-between;margin-bottom:12px">
-    <p class="note" style="margin:0">Báo cáo tự lập từ dữ liệu tháng đang chọn. Bấm vào chữ để sửa trước khi in.</p>
-    <div class="row"><input id="rpNo" placeholder="Số: …/BC-QLTS" style="width:180px"><button class="btn sm" id="rpCopy">Copy nội dung</button><button class="btn sm pri" id="rpPrint">In / Lưu PDF</button><button class="btn sm" id="rpWord">Tải Word</button></div>
-  </div>
+  <div class="toolbar"><div class="row" id="rpMode"><button class="btn sm pri" data-rpm="all">Báo cáo tổng hợp</button><button class="btn sm" data-rpm="br">Gửi từng chi nhánh</button></div>
+    <div class="row"><label class="note" style="display:flex;gap:6px;align-items:center">Hạn xử lý (ngày)<input id="rpDl" type="number" min="0" value="3" style="width:70px"></label><input id="rpNo" placeholder="Số: …/BC-QLTS" style="width:180px"><button class="btn sm" id="rpCopy">Copy nội dung</button><button class="btn sm pri" id="rpPrint">In / Lưu PDF</button><button class="btn sm" id="rpWord">Tải Word</button></div></div>
+  <p class="note" style="margin:0 0 10px">Báo cáo tự lập từ dữ liệu tháng đang chọn. Bấm vào chữ để sửa trước khi in.</p>
+  <div class="grid2" id="rpBrWrap" hidden style="grid-template-columns:minmax(220px,280px) minmax(0,1fr);margin:0 0 12px"><div class="panel" style="padding:10px"><h2>Chi nhánh</h2><div id="rpBrList"></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm" id="rpAllPrint">In tất cả</button><button class="btn sm" id="rpAllWord">Word tất cả</button></div></div><div></div></div>
+  
   <article class="rep nt" id="rep"></article>
+  <article class="rep nt" id="repAll" hidden></article>
 </div></main>
 <main class="band" id="vStock" hidden><div class="wrap">
   <div class="toolbar"><h2>Tồn kho các kho</h2></div>
@@ -733,7 +738,44 @@ function impRender(){$('#impSlots').innerHTML=SLOTS.map(([n,f,g])=>{const o=g(MO
 document.addEventListener('click',e=>{const a=e.target.closest('[data-hv2]');if(!a)return;e.preventDefault();setMon(a.dataset.hv2);impRender()});
 
 /* ---------- Báo cáo ---------- */
-function rpRender(){if($('#vRep').hidden)return;const m=mlabel(MON).replace('Tháng ','');const L=[];const H=s=>L.push(s);
+let RPM='all',RPB=null;
+const rpDl=()=>{const d=new Date(today);d.setDate(d.getDate()+(+$('#rpDl').value||0));return d};
+function rpBranches(){const s=new Set(TX.map(t=>t.b));SK.forEach(r=>{if(r.br==='NC'||BR[r.br])s.add(r.br)});return[...s].sort((a,b)=>(a==='NC')-(b==='NC')||TX.filter(t=>t.b===b).length-TX.filter(t=>t.b===a).length||a.localeCompare(b))}
+const brTx=b=>TX.filter(t=>t.b===b||(b==='NC'&&/^NC_/.test(t.ex)));
+const brTitle=b=>b==='NC'?'Kho công ty (NC – Natcom S.A)':'Chi nhánh '+b+' – '+brName(b);
+function brDoc(b){const ed='contenteditable="true"',m=mlabel(MON).replace('Tháng ',''),rd=endOf(DATA)||pd(STK[MON]?.meta.date)||today,dl=rpDl();
+  const l=brTx(b),s=SK.filter(r=>r.br===b),late=l.filter(t=>t.days>7);
+  const codes=new Set(s.map(r=>r.wh)),gx=gxRows().filter(r=>codes.has(r.uc));
+  const H=[];H.push(`<div class="hd2"><div><b>CÔNG TY NATCOM S.A.</b><br><b>PHÒNG QUẢN LÝ TÀI SẢN</b><br>Số: ${esc($('#rpNo').value||'……/TB-QLTS')}</div><div><b>CỘNG HOÀ HAITI</b><br><i>Tự do – Bình đẳng – Bác ái</i><br><i>Port-au-Prince, ngày ${rd.getDate()} tháng ${rd.getMonth()+1} năm ${rd.getFullYear()}</i></div></div>`);
+  H.push(`<h3>THÔNG BÁO</h3><p style="text-align:center;margin:0 0 14px"><b>V/v xử lý giao dịch hàng hóa treo và rà soát tồn kho tháng ${m}</b></p>`);
+  H.push(`<p ${ed}>Kính gửi: <b>${b==='NC'?'Thủ kho Kho công ty':'Giám đốc '+esc(brTitle(b))}</b></p><p ${ed}>Căn cứ số liệu hệ thống BCCS tính đến ngày ${dd(rd)}, Phòng Quản lý tài sản thông báo tình hình giao dịch hàng hóa treo và tồn kho của đơn vị như sau:</p>`);
+  H.push(`<h4>I. GIAO DỊCH HÀNG HÓA TREO</h4>`);
+  if(l.length){const ne=l.filter(t=>t.st.k==='ne').length,ni=l.filter(t=>t.st.k==='ni').length,nc=l.filter(t=>t.st.k==='nc').length;
+    H.push(`<p ${ed}>Đơn vị còn <b>${l.length} giao dịch treo</b> (${ne} chưa xuất kho, ${ni} chưa nhập kho, ${nc} đã xuất chưa xác nhận), trong đó <b>${late.length} giao dịch treo quá 7 ngày</b>, lâu nhất ${l[0].days} ngày.${PTX.key?` Có ${l.filter(t=>PTX.some(x=>x.code===t.code)).length} giao dịch còn treo từ ${mlabel(PTX.key).toLowerCase()}.`:''}</p>`);
+    H.push(`<table><thead><tr><th>STT</th><th>Mã giao dịch</th><th>Ngày xuất</th><th>Số ngày</th><th>Kho xuất → Kho nhận</th><th>Trạng thái</th><th>Đơn vị xử lý</th><th>Hàng hóa (mã × SL)</th></tr></thead><tbody>${l.map((t,i)=>`<tr${t.days>7?' style="color:#b0181f"':''}><td align="center">${i+1}</td><td>${esc(t.code)}</td><td>${esc(t.d)}</td><td align="right">${t.days}</td><td>${esc(t.ex)} → ${esc(t.im)}</td><td>${esc(t.st.vi)}</td><td>${esc(t.st.who==='ex'?t.ex:t.im)}</td><td>${t.items.map(x=>esc(x[0])+' × '+fmt(x[2])).join('; ')}</td></tr>`).join('')}</tbody></table>`)}
+  else H.push(`<p ${ed}>Đơn vị không có giao dịch treo.</p>`);
+  H.push(`<h4>II. TỒN KHO TẠI ĐƠN VỊ</h4>`);
+  if(s.length){const v=s.reduce((x,r)=>x+r.val,0),df=s.filter(r=>r.tot!==r.q+r.u),pend=s.filter(r=>r.po||r.pi);
+    H.push(`<p ${ed}>Báo cáo tồn kho ngày ${esc(STK[MON].meta.date)}: <b>${s.length} dòng hàng</b>, giá trị ước tính <b>${fmt(Math.round(v))} HTG</b>; ${pend.length} dòng hàng đang liên quan giao dịch treo; ${df.length} dòng có số Tổng khác số Khả dụng cần rà soát.${SKP?` So với ${mlabel(SKP.k).toLowerCase()}: ${s.filter(r=>r.prev!=null&&r.prev!==r.tot).length} dòng thay đổi số lượng, ${s.filter(r=>r.prev===null).length} dòng mới.`:''}</p>`);
+    const top=s.slice().sort((a,b)=>(b.po+b.pi>0)-(a.po+a.pi>0)||b.val-a.val).slice(0,15);
+    H.push(`<table><thead><tr><th>STT</th><th>Tên hàng</th><th>Loại hàng</th><th>Khả dụng</th><th>Tổng</th><th>Giá trị ƯT (HTG)</th><th>Treo chờ xuất</th><th>Treo chờ nhận</th></tr></thead><tbody>${top.map((r,i)=>`<tr><td align="center">${i+1}</td><td>${esc(r.nm)}</td><td>${esc(r.ty)}</td><td align="right">${fmt(r.q)}</td><td align="right">${fmt(r.tot)}</td><td align="right">${r.val?fmt(Math.round(r.val)):''}</td><td align="right">${r.po?fmt(r.po):''}</td><td align="right">${r.pi?fmt(r.pi):''}</td></tr>`).join('')}</tbody></table>${s.length>15?`<p class="note" style="margin:2px 0;font-size:12px"><i>Trích ${top.length}/${s.length} dòng: ưu tiên hàng đang treo, sau đó theo giá trị.</i></p>`:''}`)}
+  else H.push(`<p ${ed}>${STK[MON]?'Không có tồn kho tại đơn vị trong báo cáo.':'Chưa có báo cáo tồn kho tháng này.'}</p>`);
+  if(gx.length){H.push(`<h4>III. GIAO DỊCH XUẤT / NHẬP KHO TRONG KỲ</h4><table><thead><tr><th>Ngày</th><th>Mã giao dịch</th><th>Hàng hóa</th><th>SL xuất</th><th>SL nhập</th><th>Lý do</th></tr></thead><tbody>${gx.map(r=>`<tr><td>${esc(r.d)}</td><td>${esc(r.code)}</td><td>${esc(r.g)}</td><td align="right">${r.o?fmt(r.o):''}</td><td align="right">${r.n?fmt(r.n):''}</td><td>${esc(r.rs)}</td></tr>`).join('')}</tbody></table>`)}
+  const n=gx.length?'IV':'III',P=[];
+  if(l.filter(t=>t.st.k==='ne').length)P.push(`Hoàn tất xuất kho ${l.filter(t=>t.st.k==='ne').length} phiếu đã lập nhưng chưa xuất.`);
+  if(l.filter(t=>t.st.k==='ni').length)P.push(`Nhập kho ${l.filter(t=>t.st.k==='ni').length} lệnh nhập đang chờ.`);
+  if(l.filter(t=>t.st.k==='nc').length)P.push(`Xác nhận nhận hàng ${l.filter(t=>t.st.k==='nc').length} giao dịch đã xuất.`);
+  if(s.filter(r=>r.tot!==r.q+r.u).length)P.push('Rà soát các dòng tồn kho có số Tổng khác số Khả dụng, giải trình nguyên nhân.');
+  P.push(`Báo cáo kết quả xử lý về Phòng QLTS <b>trước ngày ${dd(dl)}</b>. Trường hợp có vướng mắc, liên hệ Phòng QLTS để được hỗ trợ.`);
+  H.push(`<h4>${n}. YÊU CẦU</h4><ol ${ed}>${P.map(x=>`<li>${x}</li>`).join('')}</ol>`);
+  H.push(`<div class="sig"><div style="text-align:left;font-weight:400;font-size:13px"><b><i>Nơi nhận:</i></b><br>– Như trên;<br>– Ban TGĐ (để b/c);<br>– Lưu: QLTS.</div><div>PHÒNG QUẢN LÝ TÀI SẢN</div></div><div style="height:80px"></div>`);
+  return H.join('')}
+function rpBrRender(){const bs=rpBranches();if(!RPB||!bs.includes(RPB))RPB=bs[0];
+  $('#rpBrList').innerHTML=bs.map(b=>{const l=brTx(b),lt=l.filter(t=>t.days>7).length,c=CT[b]||{};return`<div class="bi ${b===RPB?'on':''}" data-rpb="${esc(b)}"><div><b>${esc(b)}</b> <span class="note">${esc(b==='NC'?'Kho công ty':brName(b))}</span><div class="note">${l.length} GD treo${lt?` · <span style="color:var(--s3)">${lt} quá 7 ngày</span>`:''}${phone(c.p)?' · ☎':''}</div></div>${phone(c.p)?`<button class="btn sm wa adm" data-s="${esc(b)}">WA</button>`:''}</div>`}).join('')||'<p class="note">Chưa có dữ liệu.</p>';
+  $('#rep').innerHTML=RPB?brDoc(RPB):''}
+function rpRender(){if($('#vRep').hidden)return;
+  $('#rpBrWrap').hidden=RPM!=='br';document.querySelectorAll('#rpMode button').forEach(x=>x.classList.toggle('pri',x.dataset.rpm===RPM));
+  if(RPM==='br'){const w=$('#rpBrWrap');w.lastElementChild.appendChild($('#rep'));return rpBrRender()}else $('#rpBrWrap').after($('#rep'));const m=mlabel(MON).replace('Tháng ','');const L=[];const H=s=>L.push(s);
   const ed='contenteditable="true"';const rd=endOf(DATA)||pd(STK[MON]?.meta.date)||pd(AGD[MON]?.meta.date)||today;
   H(`<div class="hd2"><div><b>CÔNG TY NATCOM S.A.</b><br><b>PHÒNG QUẢN LÝ TÀI SẢN</b><br>Số: ${esc($('#rpNo').value||'……/BC-QLTS')}</div><div><b>CỘNG HOÀ HAITI</b><br><i>Tự do – Bình đẳng – Bác ái</i><br><i>Port-au-Prince, ngày ${rd.getDate()} tháng ${rd.getMonth()+1} năm ${rd.getFullYear()}</i></div></div>`);
   H(`<h3>BÁO CÁO</h3><p style="text-align:center;margin:0 0 14px"><b>Tình hình giao dịch hàng hóa treo, tồn kho và hàng tồn lâu – tháng ${m}</b></p>`);
@@ -775,11 +817,17 @@ function rpRender(){if($('#vRep').hidden)return;const m=mlabel(MON).replace('Th�
   H(`<h4>V. ĐỀ XUẤT, KIẾN NGHỊ</h4><ol ${ed}>${P.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`);
   H(`<div class="sig"><div>PHÊ DUYỆT<br>KT. TỔNG GIÁM ĐỐC</div><div>PHÒNG QUẢN LÝ TÀI SẢN</div></div><div style="height:90px"></div>`);
   $('#rep').innerHTML=L.join('')}
-$('#rpNo').addEventListener('input',()=>{const h=$('#rep .hd2 div');if(h)h.innerHTML=`<b>CÔNG TY NATCOM S.A.</b><br><b>PHÒNG QUẢN LÝ TÀI SẢN</b><br>Số: ${esc($('#rpNo').value||'……/BC-QLTS')}`});
+document.addEventListener('click',e=>{const m=e.target.closest('[data-rpm]'),b=e.target.closest('[data-rpb]');if(m){RPM=m.dataset.rpm;rpRender()}else if(b&&!e.target.closest('[data-s]')){RPB=b.dataset.rpb;rpBrRender()}});
+$('#rpDl').addEventListener('input',()=>rpRender());
+const allDocs=()=>rpBranches().map((b,i)=>`<div class="${i?'pb':''}">${brDoc(b)}</div>`).join('');
+$('#rpAllPrint').onclick=()=>{const a=$('#repAll');a.innerHTML=allDocs();a.hidden=false;try{window.print()}catch(e){toast('Không in được ở đây – dùng bản HTML offline')}setTimeout(()=>{a.hidden=true;a.innerHTML=''},500)};
+$('#rpAllWord').onclick=()=>wordOut(allDocs().replace(/class="pb"/g,'style="page-break-before:always"'),`Thong_bao_chi_nhanh_${MON}.doc`);
+$('#rpNo').addEventListener('input',()=>{const h=$('#rep .hd2 div');if(h)h.innerHTML=`<b>CÔNG TY NATCOM S.A.</b><br><b>PHÒNG QUẢN LÝ TÀI SẢN</b><br>Số: ${esc($('#rpNo').value||(RPM==='br'?'……/TB-QLTS':'……/BC-QLTS'))}`});
 $('#rpPrint').onclick=()=>{try{window.print()}catch(e){toast('Không in được ở đây – dùng bản HTML offline')}};
 $('#rpCopy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([$('#rep').innerHTML],{type:'text/html'}),'text/plain':new Blob([$('#rep').innerText],{type:'text/plain'})})]);toast('Đã copy – dán vào Word / email')}catch(e){try{await navigator.clipboard.writeText($('#rep').innerText);toast('Đã copy nội dung')}catch(x){toast('Trình duyệt chặn copy')}}};
-$('#rpWord').onclick=()=>{try{const h='<html><head><meta charset="utf-8"><style>body{font-family:"Times New Roman";font-size:13pt}table{border-collapse:collapse;width:100%}th,td{border:1px solid #777;padding:3px 5px}h3,h4{color:#1f3a68}.hd2,.sig{display:table;width:100%}.hd2>div,.sig>div{display:table-cell;width:50%;text-align:center}</style></head><body>'+$('#rep').innerHTML+'</body></html>';
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+h],{type:'application/msword'}));a.download=`Bao_cao_QLTS_${MON}.doc`;a.click()}catch(e){toast('Không tải được ở đây – dùng Copy nội dung')}};
+function wordOut(body,name){try{const h='<html><head><meta charset="utf-8"><style>body{font-family:"Times New Roman";font-size:13pt}table{border-collapse:collapse;width:100%}th,td{border:1px solid #777;padding:3px 5px}h3,h4{color:#1f3a68}.hd2,.sig{display:table;width:100%}.hd2>div,.sig>div{display:table-cell;width:50%;text-align:center}</style></head><body>'+body+'</body></html>';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+h],{type:'application/msword'}));a.download=name;a.click()}catch(e){toast('Không tải được ở đây – dùng Copy nội dung')}}
+$('#rpWord').onclick=()=>wordOut($('#rep').innerHTML,RPM==='br'?`Thong_bao_${RPB}_${MON}.doc`:`Bao_cao_QLTS_${MON}.doc`);
 
 /* ---------- Giao dịch xuất/nhập kho ---------- */
 const isTrans=a=>a.slice(0,15).some(r=>r.some(c=>/TRANSACTION DETAILS EXPORT \/ IMPORT/i.test(String(c))))||a.slice(0,15).some(r=>String(r[3]).trim()==='Quantity stock out');
@@ -832,6 +880,14 @@ setTab(store.get('tab','ov'));
 
 /* ---------- i18n ---------- */
 const I18N=[
+["Báo cáo tổng hợp", "Summary report", "Rapò rezime"],
+["Gửi từng chi nhánh", "Per-branch notices", "Avi pou chak branch"],
+["Hạn xử lý (ngày)", "Deadline (days)", "Dèlè (jou)"],
+["In tất cả", "Print all", "Enprime tout"],
+["Word tất cả", "Word (all)", "Word (tout)"],
+["quá 7 ngày", "over 7 days", "plis pase 7 jou"],
+["GD treo", "pending", "an atant"],
+
 ["GD treo", "Pending", "An atant"],
 ["Lâu nhất", "Oldest", "Pi ansyen"],
 ["Giá trị tồn (HTG)", "Stock value (HTG)", "Valè stòk (HTG)"],
