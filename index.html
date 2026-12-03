@@ -89,9 +89,11 @@ body:not(.admin) .adm{display:none!important}
 td.neg{color:var(--s3);font-weight:600}td.pos{color:var(--wa);font-weight:600}tr.sk{cursor:pointer}tr.sk:hover td{background:var(--soft)}
 .rep{background:#fff;color:#111;max-width:900px;margin:auto;padding:48px 56px;font:15px/1.5 "Times New Roman",Times,serif;box-shadow:0 2px 18px #0002;border-radius:4px}
 .rep h3,.rep h4{color:#1f3a68;font-family:"Times New Roman",Times,serif}.rep h3{font-size:20px;text-align:center;margin:18px 0 4px}.rep h4{font-size:16px;margin:16px 0 6px}
-.rep table{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0}.rep td{overflow-wrap:anywhere}.rep th,.rep td{border:1px solid #9aa3b5;padding:4px 6px;color:#111}.rep th{background:#e8edf6;color:#1f3a68;font-size:13px}.rep th[align=right]{text-align:right}.rep th[align=left]{text-align:left}
+.rep table{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0}.rep td{overflow-wrap:anywhere}.rep td[align=right],.rep th[align=right]{white-space:nowrap;overflow-wrap:normal}.rep th,.rep td{border:1px solid #9aa3b5;padding:4px 6px;color:#111}.rep th{background:#e8edf6;color:#1f3a68;font-size:13px}.rep th[align=right]{text-align:right}.rep th[align=left]{text-align:left}
 .rep .hd2{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;font-size:14px}.rep .sig{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:30px;font-weight:700}
 #rpBrList .bi{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px;border-radius:8px;cursor:pointer;border:1px solid transparent}#rpBrList .bi:hover{background:var(--soft)}#rpBrList .bi.on{border-color:var(--acc);background:var(--soft)}
+.rep .chart{margin:8px 0 14px;break-inside:avoid}.rep .chart svg{max-width:100%;height:auto;display:block}.rep .ch2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;align-items:center}@media(max-width:700px){.rep .ch2{grid-template-columns:1fr}}
+.rep{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rep [contenteditable]:hover{outline:1px dashed #e8590c;outline-offset:2px}.rep.editing{outline:2px dashed #e8590c;outline-offset:8px;background:#fffdf9}
 .rep .pb{page-break-before:always;break-before:page;border-top:2px dashed #c9d0dc;margin-top:28px}
 @media print{#repAll,#repAll *{visibility:visible}#repAll{position:absolute;left:0;top:0;box-shadow:none;padding:0;max-width:none}#repAll:not([hidden])~*{display:none}}
 .rep [contenteditable]:focus{outline:2px dashed #1f3a68}
@@ -148,7 +150,7 @@ input,select{min-height:36px;padding:6px 9px;font-size:14px;border-radius:8px}
 <main class="band" id="vOv"><div class="wrap">
   <section class="kpis" id="ovK"></section>
   <section class="grid2">
-    <div class="panel"><h2>Tổng hợp theo chi nhánh</h2><div class="scroll"><table class="stack" id="ovBr"><thead><tr><th>Chi nhánh</th><th style="text-align:right">GD treo</th><th style="text-align:right">&gt; 7 ngày</th><th style="text-align:right">Lâu nhất</th><th style="text-align:right">SL tồn kho</th><th style="text-align:right">Thành tiền (HTG)</th><th>Đánh giá</th></tr></thead><tbody></tbody></table></div></div>
+    <div class="panel"><h2>Tổng hợp theo chi nhánh</h2><div class="scroll"><table class="stack" id="ovBr"><thead><tr><th>Chi nhánh</th><th style="text-align:right">GD treo</th><th style="text-align:right">&gt; 7 ngày</th><th style="text-align:right">Lâu nhất</th><th style="text-align:right">SL tồn kho</th><th style="text-align:right">Thành tiền (USD)</th><th>Đánh giá</th></tr></thead><tbody></tbody></table></div></div>
     <div class="panel"><h2>Cảnh báo cần xử lý</h2><div id="ovAl"></div></div>
   </section>
 </div></main>
@@ -225,7 +227,7 @@ input,select{min-height:36px;padding:6px 9px;font-size:14px;border-radius:8px}
 </div></main>
 <main class="band" id="vRep" hidden><div class="wrap">
   <div class="toolbar"><div class="row" id="rpMode"><button class="btn sm pri" data-rpm="all">Báo cáo tổng hợp</button><button class="btn sm" data-rpm="br">Gửi từng chi nhánh</button></div>
-    <div class="row"><select id="rpLang" style="width:auto" title="Ngôn ngữ báo cáo"><option class="nt" value="vi">Báo cáo: VI</option><option value="en">Report: EN</option><option value="ht">Rapò: HT</option></select><label class="note" style="display:flex;gap:6px;align-items:center">Hạn xử lý (ngày)<input id="rpDl" type="number" min="0" value="3" style="width:70px"></label><input id="rpNo" placeholder="Số: …/BC-QLTS" style="width:180px"><button class="btn sm" id="rpCopy">Copy nội dung</button><button class="btn sm pri" id="rpPrint">In / Lưu PDF</button><button class="btn sm" id="rpWord">Tải Word</button></div></div>
+    <div class="row"><label class="note" style="display:flex;gap:6px;align-items:center">Tỷ giá 1 USD =<input id="rpRate" type="number" min="1" step="0.01" style="width:80px">HTG</label><button class="btn sm" id="rpEdit">✏ Sửa toàn bộ</button><select id="rpLang" style="width:auto" title="Ngôn ngữ báo cáo"><option class="nt" value="vi">Báo cáo: VI</option><option value="en">Report: EN</option><option value="ht">Rapò: HT</option></select><label class="note" style="display:flex;gap:6px;align-items:center">Hạn xử lý (ngày)<input id="rpDl" type="number" min="0" value="3" style="width:70px"></label><input id="rpNo" placeholder="Số: …/BC-QLTS" style="width:180px"><button class="btn sm" id="rpCopy">Copy nội dung</button><button class="btn sm pri" id="rpPrint">In / Lưu PDF</button><button class="btn sm" id="rpWord">Tải Word</button></div></div>
   <p class="note" style="margin:0 0 10px">Báo cáo tự lập từ dữ liệu tháng đang chọn. Bấm vào chữ để sửa trước khi in.</p>
   <div class="grid2" id="rpBrWrap" hidden style="grid-template-columns:minmax(220px,280px) minmax(0,1fr);margin:0 0 12px"><div class="panel" style="padding:10px"><h2>Chi nhánh</h2><div id="rpBrList"></div>
     <div class="row" style="margin-top:10px"><button class="btn sm" id="rpAllPrint">In tất cả</button><button class="btn sm" id="rpAllWord">Word tất cả</button></div></div><div></div></div>
@@ -240,7 +242,7 @@ input,select{min-height:36px;padding:6px 9px;font-size:14px;border-radius:8px}
   <p class="sub" id="skInfo" style="margin-top:0"></p>
   <section class="kpis" id="skK"></section>
   <section class="grid2">
-    <div class="panel"><h2>Giá trị tồn theo kho (HTG)</h2><div id="skWh"></div><p class="note">Giá trị = Tổng (Total) × Đơn giá trên báo cáo. Mặt hàng đơn giá 0 không tính giá trị.</p></div>
+    <div class="panel"><h2>Giá trị tồn theo kho (USD)</h2><div id="skWh"></div><p class="note">Thành tiền (USD) = Tổng (Total) × Đơn giá trên báo cáo ÷ tỷ giá (mặc định 1 USD = 132 HTG, đổi trong tab Báo cáo hoặc Cài đặt). Mặt hàng đơn giá 0 không tính thành tiền.</p></div>
     <div class="panel"><h2>Theo loại hàng</h2><div id="skTy"></div><h2 style="margin-top:16px">So với tháng trước</h2><div id="skCmp"></div></div>
   </section>
   <section class="panel" style="margin-top:14px">
@@ -254,7 +256,7 @@ input,select{min-height:36px;padding:6px 9px;font-size:14px;border-radius:8px}
       <select id="skFT"></select>
       <select id="skFV"><option value="">Tất cả mặt hàng</option><option value="pend">Đang có giao dịch treo</option><option value="diff">Tổng khác Khả dụng</option><option value="chg">Thay đổi so với tháng trước</option><option value="new">Mới so với tháng trước</option></select>
     </div>
-    <div class="scroll"><table class="stack" id="skTbl"><thead><tr><th>Kho</th><th>Loại hàng</th><th>Tên hàng</th><th style="text-align:right">Khả dụng</th><th style="text-align:right">Cấp dưới</th><th style="text-align:right">Tổng</th><th style="text-align:right">Thành tiền (HTG)</th><th style="text-align:right">Treo chờ xuất</th><th style="text-align:right">Treo chờ nhận</th><th style="text-align:right">± tháng trước</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table class="stack" id="skTbl"><thead><tr><th>Kho</th><th>Loại hàng</th><th>Tên hàng</th><th style="text-align:right">Khả dụng</th><th style="text-align:right">Cấp dưới</th><th style="text-align:right">Tổng</th><th style="text-align:right">Thành tiền (USD)</th><th style="text-align:right">Treo chờ xuất</th><th style="text-align:right">Treo chờ nhận</th><th style="text-align:right">± tháng trước</th></tr></thead><tbody></tbody></table></div>
     <div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm" id="skMore" hidden>Hiện thêm</button></div>
   </section>
   </div>
@@ -285,8 +287,8 @@ input,select{min-height:36px;padding:6px 9px;font-size:14px;border-radius:8px}
   <p class="sub" id="nxInfo" style="margin-top:0"></p>
   <section class="kpis" id="nxK"></section>
   <section class="grid2">
-    <div class="panel"><h2>Xuất theo đơn vị nhận (giá trị HTG)</h2><div id="nxU"></div></div>
-    <div class="panel"><h2>Nhập theo nguồn / lý do (giá trị HTG)</h2><div id="nxR"></div><h2 style="margin-top:16px">Xu hướng các tháng</h2><div id="nxT"></div></div>
+    <div class="panel"><h2>Xuất theo đơn vị nhận (giá trị USD)</h2><div id="nxU"></div></div>
+    <div class="panel"><h2>Nhập theo nguồn / lý do (giá trị USD)</h2><div id="nxR"></div><h2 style="margin-top:16px">Xu hướng các tháng</h2><div id="nxT"></div></div>
   </section>
   <section class="panel" style="margin-top:14px">
     <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Nhập – xuất – tồn theo mặt hàng <span class="note" id="nxCnt"></span></h2></div>
@@ -296,7 +298,7 @@ input,select{min-height:36px;padding:6px 9px;font-size:14px;border-radius:8px}
       <select id="nxFV"><option value="mv" selected>Có nhập / xuất trong kỳ</option><option value="">Tất cả mặt hàng</option><option value="low">Sắp hết (đủ bán &lt; 30 ngày)</option><option value="slow">Không xuất trong kỳ, còn tồn</option><option value="diff">Có chênh lệch đối chiếu</option></select>
       <select id="nxFT"></select>
     </div>
-    <div class="scroll"><table class="stack" id="nxTbl"><thead><tr><th>Tên hàng</th><th style="text-align:right">Tồn đầu</th><th style="text-align:right">Nhập</th><th style="text-align:right">Xuất</th><th style="text-align:right">Tồn cuối</th><th style="text-align:right">Chênh lệch</th><th style="text-align:right">Xuất TB/ngày</th><th style="text-align:right">Đủ bán (ngày)</th><th style="text-align:right">Giá trị xuất (HTG)</th><th>Nhận nhiều nhất</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table class="stack" id="nxTbl"><thead><tr><th>Tên hàng</th><th style="text-align:right">Tồn đầu</th><th style="text-align:right">Nhập</th><th style="text-align:right">Xuất</th><th style="text-align:right">Tồn cuối</th><th style="text-align:right">Chênh lệch</th><th style="text-align:right">Xuất TB/ngày</th><th style="text-align:right">Đủ bán (ngày)</th><th style="text-align:right">Giá trị xuất (USD)</th><th>Nhận nhiều nhất</th></tr></thead><tbody></tbody></table></div>
     <p class="note" style="margin-top:8px">Tồn đầu = tồn Kho công ty trong báo cáo tồn kho tháng trước; nếu chưa có thì <i>suy ra</i> = tồn cuối − nhập + xuất. Tồn cuối = báo cáo tồn kho tháng này; nếu chưa có thì <i>ước tính</i> = tồn đầu + nhập − xuất. Chênh lệch = tồn đầu + nhập − xuất − tồn cuối (chỉ tính khi có cả hai báo cáo tồn kho), khác 0 là cần đối chiếu. Số chữ nghiêng là số suy ra / ước tính.</p>
   </section>
   </div>
@@ -669,6 +671,7 @@ function stkRowsOf(k){const D=STK[k],sv=(D.meta.saved||'').replace('T',' ').slic
   return D.rows.map(r=>[k,r[0],r[1],whBr(r[0]),r[2],r[3],r[4],r[5],r[6],r[7],r[8],Math.round(r[7]*r[8]*100)/100,D.meta.date,D.meta.file,sv])}
 async function gsSaveStock(k){try{if(await gsPost({action:'saveStock',month:k,rows:stkRowsOf(k)}))sync(`Đã lưu tồn kho ${mlabel(k)} lên Google Sheet lúc ${new Date().toLocaleTimeString('vi-VN')}`)}catch(e){sync('Lỗi lưu Google Sheet: '+e.message)}}
 let SK=[],SKP=null,skLim=200;
+let RATE=+store.get('rate',132)||132;
 const nk=s=>String(s).trim().toLowerCase().replace(/\s+/g,' ');
 function skPrep(){const D=STK[MON];if(!D){SK=[];return}
   const codes=[...new Set(D.rows.map(r=>r[0]))].sort((a,b)=>b.length-a.length);const whOf=s=>codes.find(c=>String(s).startsWith(c+'_'));
@@ -676,18 +679,19 @@ function skPrep(){const D=STK[MON];if(!D){SK=[];return}
     if(ew){const o=P[ew+'|'+n]??={out:0,in:0,tx:[]};o.out+=+x[2]||0;o.tx.push(t)}
     if(iw){const o=P[iw+'|'+n]??={out:0,in:0,tx:[]};o.in+=+x[2]||0;o.tx.push(t)}})});
   const pk=Object.keys(STK).filter(k=>k<MON).sort().pop();SKP=pk?{k:pk,m:Object.fromEntries(STK[pk].rows.map(r=>[r[0]+'|'+nk(r[3]),r[7]]))}:null;
-  SK=D.rows.map((r,i)=>{const key=r[0]+'|'+nk(r[3]),p=P[key];return{i,wh:r[0],whn:r[1],br:whBr(r[0]),ty:r[2],nm:r[3],un:r[4],q:r[5],u:r[6],tot:r[7],pr:r[8],val:r[7]*r[8],po:p?.out||0,pi:p?.in||0,ptx:p?[...new Set(p.tx)]:[],prev:SKP?(SKP.m[key]??null):undefined}})}
+  SK=D.rows.map((r,i)=>{const key=r[0]+'|'+nk(r[3]),p=P[key];return{i,wh:r[0],whn:r[1],br:whBr(r[0]),ty:r[2],nm:r[3],un:r[4],q:r[5],u:r[6],tot:r[7],pr:r[8]/RATE,val:r[7]*r[8]/RATE,po:p?.out||0,pi:p?.in||0,ptx:p?[...new Set(p.tx)]:[],prev:SKP?(SKP.m[key]??null):undefined}})}
 const hbar=(l,fmtv)=>{const mx=Math.max(...l.map(x=>x[1]),1);return l.map(([k,v,sub,d])=>`<div class="bar-row" ${d||''}><div><b>${esc(k)}</b>${sub?`<div class="note">${esc(sub)}</div>`:''}</div><div class="bar" style="width:${Math.max(v/mx*100,1)}%"><i style="width:100%;background:var(--acc)"></i></div><span class="n" style="white-space:nowrap">${fmtv(v)}</span></div>`).join('')};
+const usd=n=>'$'+short(n);
 const short=n=>n>=1e9?(n/1e9).toFixed(1)+' tỷ':n>=1e6?(n/1e6).toFixed(1)+' tr':n>=1e3?Math.round(n/1e3)+' k':fmt(Math.round(n));
 function skRender(){skPrep();gxRender();const D=STK[MON];$('#skEmpty').hidden=!!D;$('#skBody').hidden=!D;if(!D)return;
   const val=SK.reduce((s,r)=>s+r.val,0),whs=new Set(SK.filter(r=>r.tot>0).map(r=>r.wh)),pend=SK.filter(r=>r.po||r.pi),diff=SK.filter(r=>r.tot!==r.q+r.u);
   $('#skInfo').textContent=`Ngày báo cáo ${D.meta.date} · ${D.meta.file}`;
-  $('#skK').innerHTML=[[SK.length,'Dòng hàng có tồn',''],[whs.size,'Kho có hàng',''],[short(val),'Giá trị tồn ước tính (HTG)',''],[pend.length,'Mặt hàng đang có giao dịch treo',pend.length?'hot':'','pend'],[diff.length,'Dòng Tổng khác Khả dụng','','diff']]
+  $('#skK').innerHTML=[[SK.length,'Dòng hàng có tồn',''],[whs.size,'Kho có hàng',''],[usd(val),'Giá trị tồn ước tính (USD)',''],[pend.length,'Mặt hàng đang có giao dịch treo',pend.length?'hot':'','pend'],[diff.length,'Dòng Tổng khác Khả dụng','','diff']]
     .map(k=>`<div class="kpi ${k[2]}" ${k[3]?`data-skv="${k[3]}" title="Bấm xem chi tiết"`:''}><div class="num">${esc(k[0])}</div><small>${k[1]}</small></div>`).join('');
   const W={};SK.forEach(r=>{const o=W[r.wh]??={v:0,n:0,name:r.whn};o.v+=r.val;o.n++});
-  $('#skWh').innerHTML=hbar(Object.entries(W).filter(([,o])=>o.v>0).sort((a,b)=>b[1].v-a[1].v).slice(0,14).map(([c,o])=>[whLabel(c,o.name),o.v,`${o.n} dòng hàng`,`data-skw="${esc(c)}"`]),short);
+  $('#skWh').innerHTML=hbar(Object.entries(W).filter(([,o])=>o.v>0).sort((a,b)=>b[1].v-a[1].v).slice(0,14).map(([c,o])=>[whLabel(c,o.name),o.v,`${o.n} dòng hàng`,`data-skw="${esc(c)}"`]),usd);
   const Y={};SK.forEach(r=>{const o=Y[r.ty]??={v:0,n:0};o.v+=r.val;o.n++});
-  $('#skTy').innerHTML=hbar(Object.entries(Y).sort((a,b)=>b[1].n-a[1].n).map(([c,o])=>[c,o.n,short(o.v)+' HTG',`data-skt="${esc(c)}"`]),v=>fmt(v)+' dòng');
+  $('#skTy').innerHTML=hbar(Object.entries(Y).sort((a,b)=>b[1].n-a[1].n).map(([c,o])=>[c,o.n,usd(o.v),`data-skt="${esc(c)}"`]),v=>fmt(v)+' dòng');
   if(SKP){const ch=SK.filter(r=>r.prev!==null&&r.prev!==r.tot),nw=SK.filter(r=>r.prev===null),gone=Object.keys(SKP.m).filter(k=>!SK.some(r=>r.wh+'|'+nk(r.nm)===k)).length;
     $('#skCmp').innerHTML=`<p class="note">So với ${mlabel(SKP.k)}: <a href="#" data-skv="chg"><b>${ch.length}</b> dòng thay đổi số lượng</a> · <a href="#" data-skv="new"><b>${nw.length}</b> dòng mới</a> · <b>${gone}</b> dòng hết tồn.</p>`}
   else $('#skCmp').innerHTML='<p class="note">Chưa có dữ liệu tồn kho tháng trước để so sánh. Nạp file tồn kho các tháng sau, app sẽ tự so sánh.</p>';
@@ -705,12 +709,12 @@ function skTable(){const l=skFiltered();$('#skCnt').textContent=`(${l.length}/${
   $('#skMore').hidden=l.length<=skLim}
 function skDetail(i){const r=SK[i];const same=SK.filter(x=>nk(x.nm)===nk(r.nm)).sort((a,b)=>b.tot-a.tot);
   $('#dTitle').textContent=r.nm;$('#dSub').textContent=`${r.ty} · ${r.un} · Tổng toàn hệ thống ${fmt(same.reduce((s,x)=>s+x.tot,0))}`;$('#dWa').hidden=true;
-  $('#dBody').innerHTML=`<div class="det"><h4>Tồn theo kho</h4><div class="scroll"><table><thead><tr><th>Kho</th><th style="text-align:right">Khả dụng</th><th style="text-align:right">Cấp dưới</th><th style="text-align:right">Tổng</th><th style="text-align:right">Thành tiền (HTG)</th><th style="text-align:right">Treo chờ xuất</th><th style="text-align:right">Treo chờ nhận</th></tr></thead><tbody>
+  $('#dBody').innerHTML=`<div class="det"><h4>Tồn theo kho</h4><div class="scroll"><table><thead><tr><th>Kho</th><th style="text-align:right">Khả dụng</th><th style="text-align:right">Cấp dưới</th><th style="text-align:right">Tổng</th><th style="text-align:right">Thành tiền (USD)</th><th style="text-align:right">Treo chờ xuất</th><th style="text-align:right">Treo chờ nhận</th></tr></thead><tbody>
     ${same.map(x=>`<tr${x.i===r.i?' style="background:var(--soft)"':''}><td>${esc(whLabel(x.wh,x.whn))}</td><td class="r">${fmt(x.q)}</td><td class="r">${fmt(x.u)}</td><td class="r"><b>${fmt(x.tot)}</b></td><td class="r">${x.val?fmt(Math.round(x.val)):''}</td><td class="r">${x.po?fmt(x.po):''}</td><td class="r">${x.pi?fmt(x.pi):''}</td></tr>`).join('')}</tbody></table></div></div>`+
     (r.ptx.length?`<div class="det"><h4>Giao dịch treo liên quan (${esc(whLabel(r.wh,r.whn))})</h4>${r.ptx.map(t=>`<div style="margin:6px 0"><span class="mono" data-d="tx:${t.i}" style="color:var(--acc);cursor:pointer">${esc(t.code)}</span> · ${esc(t.d)} · <span class="pill ${t.st.c}">${esc(t.st.vi)}</span> · ${t.days} ngày<div class="note">${esc(t.ex)} → ${esc(t.im)} · SL ${fmt(t.items.filter(x=>nk(x[1])===nk(r.nm)).reduce((s,x)=>s+(+x[2]||0),0))}</div></div>`).join('')}</div>`:'')+
     gxFor(r)+(r.prev!==undefined?`<p class="note">${mlabel(SKP.k)}: ${r.prev===null?'không có tồn tại kho này':fmt(r.prev)} → ${mlabel(MON)}: ${fmt(r.tot)}</p>`:'');
   $('#dDet').open||$('#dDet').showModal()}
-const skOut=()=>[['Mã kho','Kho','Chi nhánh','Loại hàng','Tên hàng','ĐVT','Khả dụng','Cấp dưới','Tổng','Đơn giá','Thành tiền (HTG)','Treo chờ xuất','Treo chờ nhận','Tháng trước'],...skFiltered().map(r=>[r.wh,r.whn,r.br.startsWith('D:')?DPD[r.br.slice(2)][0]:r.br,r.ty,r.nm,r.un,r.q,r.u,r.tot,r.pr,Math.round(r.val),r.po,r.pi,r.prev??''])];
+const skOut=()=>[['Mã kho','Kho','Chi nhánh','Loại hàng','Tên hàng','ĐVT','Khả dụng','Cấp dưới','Tổng','Đơn giá','Thành tiền (USD)','Treo chờ xuất','Treo chờ nhận','Tháng trước'],...skFiltered().map(r=>[r.wh,r.whn,r.br.startsWith('D:')?DPD[r.br.slice(2)][0]:r.br,r.ty,r.nm,r.un,r.q,r.u,r.tot,r.pr,Math.round(r.val),r.po,r.pi,r.prev??''])];
 /* ---------- Tồn lâu ---------- */
 const AGB=[[0,12,'6–12 tháng'],[12,24,'1–2 năm'],[24,36,'2–3 năm'],[36,60,'3–5 năm'],[60,1e9,'> 5 năm']];
 const AGC=['var(--s1)','var(--s2)','#e0662b','var(--s3)','#7a1020'];
@@ -794,20 +798,20 @@ function nxCalc(k){const D=GDX[k],CL=endStock(k),OP=endStock(prevK(k)),M={},pric
   const f=pd(D?.meta.from||'')||new Date(+k.slice(0,4),+k.slice(5)-1,1),e=pd(D?.meta.to||'')||mEnd(k),days=Math.max(1,Math.round((e-f)/864e5)+1);
   const L=Object.values(M).map((o,i)=>{const n=nk(o.nm);let a=OP?(OP.m[n]?.q||0):null,c=CL?(CL.m[n]?.q||0):null,as=OP?.src||'na',cs=CL?.src||'na',diff=null;
     if(a==null&&c!=null){a=c-o.in+o.out;as='sr'}if(c==null&&a!=null){c=a+o.in-o.out;cs='ut'}
-    if(as==='bc'&&cs==='bc')diff=a+o.in-o.out-c;const pr=price[n]||0,ppd=o.out/days,cov=ppd>0&&c!=null?c/ppd:null;
+    if(as==='bc'&&cs==='bc')diff=a+o.in-o.out-c;const pr=(price[n]||0)/RATE,ppd=o.out/days,cov=ppd>0&&c!=null?c/ppd:null;
     const top=Object.entries(o.U).sort((x,y)=>y[1]-x[1])[0];return{...o,i,op:a,cl:c,as,cs,diff,pr,vin:o.in*pr,vout:o.out*pr,vcl:(c||0)*pr,ppd,cov,top:top?top[0]:null,topn:top?o.UN[top[0]]:'',topq:top?top[1]:0}});
   return{L,days,f,e,os:OP?.src||(CL?'sr':'na'),cs:CL?.src||(OP?'ut':'na')}}
 function nxRender(){const D=GDX[MON];$('#nxEmpty').hidden=!!D;$('#nxBody').hidden=!D;if(!D)return;const R=nxCalc(MON);NX=R.L;
   $('#nxInfo').textContent=`${D.meta.unit||'Natcom S.A'} · Kỳ ${dd(R.f)} – ${dd(R.e)} (${R.days} ngày) · Tồn đầu: ${{bc:'báo cáo tồn kho '+mlabel(prevK(MON)),sr:'suy ra',ut:'ước tính',na:'chưa có báo cáo tồn kho để tính'}[R.os]} · Tồn cuối: ${{bc:'báo cáo tồn kho '+(STK[MON]?.meta.date||''),sr:'suy ra từ báo cáo tồn kho tháng sau',ut:'ước tính',na:'chưa có báo cáo tồn kho để tính'}[R.cs]}`;
   const rows=D.rows,vin=NX.reduce((s,o)=>s+o.vin,0),vout=NX.reduce((s,o)=>s+o.vout,0),cin=new Set(rows.filter(r=>+r[4]).map(r=>r[5])).size,cout=new Set(rows.filter(r=>+r[3]).map(r=>r[5])).size,mv=NX.filter(o=>o.in||o.out).length,low=NX.filter(o=>o.cov!=null&&o.cov<30).length,vcl=NX.reduce((s,o)=>s+o.vcl,0);
-  $('#nxK').innerHTML=[[short(vin),'Giá trị nhập (HTG)',`${cin} phiếu nhập`],[short(vout),'Giá trị xuất (HTG)',`${cout} phiếu xuất`],[mv,'Mặt hàng có biến động',`/${NX.length} mặt hàng`],[R.cs==='na'?'—':short(vcl),'Giá trị tồn cuối (HTG)',{bc:'theo báo cáo tồn kho',sr:'suy ra',ut:'ước tính',na:'chưa có'}[R.cs]],[low,'Mặt hàng sắp hết',`đủ bán < 30 ngày`,low?'hot':'','low']]
+  $('#nxK').innerHTML=[[usd(vin),'Giá trị nhập (USD)',`${cin} phiếu nhập`],[usd(vout),'Giá trị xuất (USD)',`${cout} phiếu xuất`],[mv,'Mặt hàng có biến động',`/${NX.length} mặt hàng`],[R.cs==='na'?'—':usd(vcl),'Giá trị tồn cuối (USD)',{bc:'theo báo cáo tồn kho',sr:'suy ra',ut:'ước tính',na:'chưa có'}[R.cs]],[low,'Mặt hàng sắp hết',`đủ bán < 30 ngày`,low?'hot':'','low']]
     .map(k=>`<div class="kpi ${k[3]||''}" ${k[4]?`data-nxv="${k[4]}"`:''}><div class="num">${esc(k[0])}</div><small>${k[1]}</small><small style="color:var(--mut)">${esc(k[2])}</small></div>`).join('');
   const U={};rows.forEach(r=>{if(!+r[3])return;const o=U[r[2]||'']??={v:0,q:0,n:r[1]};const pr=NX.find(x=>nk(x.nm)===nk(r[0]))?.pr||0;o.v+=r[3]*pr;o.q+=+r[3]});
-  $('#nxU').innerHTML=hbar(Object.entries(U).sort((a,b)=>b[1].v-a[1].v).map(([c,o])=>[ucLabel(c,o.n),o.v,`${fmt(o.q)} SL`,`data-nxu="${esc(c)}"`]),short)||'<p class="note">Không có xuất trong kỳ.</p>';
+  $('#nxU').innerHTML=hbar(Object.entries(U).sort((a,b)=>b[1].v-a[1].v).map(([c,o])=>[ucLabel(c,o.n),o.v,`${fmt(o.q)} SL`,`data-nxu="${esc(c)}"`]),usd)||'<p class="note">Không có xuất trong kỳ.</p>';
   const RS={};rows.forEach(r=>{if(!+r[4])return;const k=(r[8]||'').trim()||'—';const pr=NX.find(x=>nk(x.nm)===nk(r[0]))?.pr||0;RS[k]=(RS[k]||0)+r[4]*pr});
-  $('#nxR').innerHTML=hbar(Object.entries(RS).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,'']),short)||'<p class="note">Không có nhập trong kỳ.</p>';
+  $('#nxR').innerHTML=hbar(Object.entries(RS).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,'']),usd)||'<p class="note">Không có nhập trong kỳ.</p>';
   const ks=Object.keys(GDX).sort().slice(-6),tv=ks.map(k=>{const c=nxCalc(k).L;return[k,c.reduce((s,o)=>s+o.vin,0),c.reduce((s,o)=>s+o.vout,0)]}),mx=Math.max(1,...tv.flatMap(x=>[x[1],x[2]]));
-  $('#nxT').innerHTML=tv.map(([k,a,b])=>`<div class="bar-row" data-nxm="${k}" title="Xem tháng"><div><b>${esc(mlabel(k).replace('Tháng ',''))}</b>${k===MON?'<div class="note">đang xem</div>':''}</div><div style="display:grid;gap:3px"><div class="bar" style="width:${Math.max(a/mx*100,1)}%;height:10px"><i style="width:100%;background:var(--s1)"></i></div><div class="bar" style="width:${Math.max(b/mx*100,1)}%;height:10px"><i style="width:100%;background:var(--acc)"></i></div></div><span class="n" style="font-size:12px;line-height:1.3">${short(a)}<br>${short(b)}</span></div>`).join('')+'<div class="legend"><span><i style="background:var(--s1)"></i>Nhập</span><span><i style="background:var(--acc)"></i>Xuất</span></div>';
+  $('#nxT').innerHTML=tv.map(([k,a,b])=>`<div class="bar-row" data-nxm="${k}" title="Xem tháng"><div><b>${esc(mlabel(k).replace('Tháng ',''))}</b>${k===MON?'<div class="note">đang xem</div>':''}</div><div style="display:grid;gap:3px"><div class="bar" style="width:${Math.max(a/mx*100,1)}%;height:10px"><i style="width:100%;background:var(--s1)"></i></div><div class="bar" style="width:${Math.max(b/mx*100,1)}%;height:10px"><i style="width:100%;background:var(--acc)"></i></div></div><span class="n" style="font-size:12px;line-height:1.3">${usd(a)}<br>${usd(b)}</span></div>`).join('')+'<div class="legend"><span><i style="background:var(--s1)"></i>Nhập</span><span><i style="background:var(--acc)"></i>Xuất</span></div>';
   const fu=$('#nxFU').value,ft=$('#nxFT').value;$('#nxFU').innerHTML='<option value="">Mọi đơn vị nhận</option>'+Object.entries(U).map(([c,o])=>`<option value="${esc(c)}">${esc(ucLabel(c,o.n))}</option>`).join('');$('#nxFU').value=fu;
   $('#nxFT').innerHTML='<option value="">Mọi loại hàng</option>'+[...new Set(NX.map(o=>o.ty).filter(Boolean))].sort().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');$('#nxFT').value=ft;nxTable()}
 function nxFiltered(){const q=nk($('#nxQ').value),u=$('#nxFU').value,v=$('#nxFV').value,ty=$('#nxFT').value;
@@ -830,7 +834,7 @@ $('#nxXlsx').onclick=()=>{try{const ws=XLSX.utils.aoa_to_sheet(nxOut()),wb=XLSX.
 
 /* ---------- Tổng quan ---------- */
 function ovRender(){const late=TX.filter(t=>t.days>7),sv=SK.reduce((s,r)=>s+r.val,0),aq=AG.reduce((s,r)=>s+r.q,0),a5=AG.filter(r=>r.b===4).reduce((s,r)=>s+r.q,0),gx=GDX[MON]?.rows||[];
-  $('#ovK').innerHTML=[[TX.length,'Giao dịch treo',late.length?`${late.length} giao dịch > 7 ngày`:'',late.length?'hot':'','pend'],[STK[MON]?short(sv):'—','Giá trị tồn kho (HTG)',STK[MON]?`${SK.length} dòng hàng`:'Chưa nạp','','stock'],[GDX[MON]?new Set(gx.map(r=>r[5])).size:'—','Giao dịch xuất/nhập kho',GDX[MON]?`${gx.length} dòng hàng`:'Chưa nạp','','trans'],[AGD[MON]?short(aq):'—','SL hàng tồn quá 6 tháng',AGD[MON]?`${aq?(a5/aq*100).toFixed(0):0}% tồn trên 5 năm`:'Chưa nạp',a5?'hot':'','aged'],[TX.length?TX[0].days+' ngày':'—','Giao dịch treo lâu nhất',TX[0]?TX[0].code+' · '+TX[0].b:'','','pend']]
+  $('#ovK').innerHTML=[[TX.length,'Giao dịch treo',late.length?`${late.length} giao dịch > 7 ngày`:'',late.length?'hot':'','pend'],[STK[MON]?usd(sv):'—','Giá trị tồn kho (USD)',STK[MON]?`${SK.length} dòng hàng`:'Chưa nạp','','stock'],[GDX[MON]?new Set(gx.map(r=>r[5])).size:'—','Giao dịch xuất/nhập kho',GDX[MON]?`${gx.length} dòng hàng`:'Chưa nạp','','trans'],[AGD[MON]?short(aq):'—','SL hàng tồn quá 6 tháng',AGD[MON]?`${aq?(a5/aq*100).toFixed(0):0}% tồn trên 5 năm`:'Chưa nạp',a5?'hot':'','aged'],[TX.length?TX[0].days+' ngày':'—','Giao dịch treo lâu nhất',TX[0]?TX[0].code+' · '+TX[0].b:'','','pend']]
     .map(k=>`<div class="kpi ${k[3]}" data-go="${k[4]}" title="Mở tab"><div class="num">${esc(k[0])}</div><small>${k[1]}</small>${k[2]?`<small style="color:var(--mut)">${esc(k[2])}</small>`:''}</div>`).join('');
   const brs=[...new Set([...Object.keys(BR),...TX.map(t=>t.b)])].filter(b=>TX.some(t=>t.b===b)||SK.some(r=>r.br===b));
   $('#ovBr tbody').innerHTML=brs.map(b=>{const l=TX.filter(t=>t.b===b),s=SK.filter(r=>r.br===b),lt=l.filter(t=>t.days>7).length,mx=l.length?Math.max(...l.map(t=>t.days)):0;
@@ -862,6 +866,17 @@ function rpBrRender(){const bs=rpBranches();if(!RPB||!bs.includes(RPB))RPB=bs[0]
   $('#rpBrList').innerHTML=bs.map(b=>{const l=brTx(b),lt=l.filter(t=>t.days>7).length,c=CT[b]||{};return`<div class="bi ${b===RPB?'on':''}" data-rpb="${esc(b)}"><div><b>${esc(b)}</b> <span class="note">${esc(b==='NC'?'Kho công ty':brName(b))}</span><div class="note">${l.length} GD treo${lt?` · <span style="color:var(--s3)">${lt} quá 7 ngày</span>`:''}${phone(c.p)?' · ☎':''}</div></div>${phone(c.p)?`<button class="btn sm wa adm" data-s="${esc(b)}">WA</button>`:''}</div>`}).join('')||'<p class="note">Chưa có dữ liệu.</p>';
   $('#rep').innerHTML=RPB?brDoc(RPB):''}
 function brDoc(b){return brDocL(b,RL())}
+const PAL=['#e8590c','#1f3a68','#2f9e44','#f59f00','#7048e8','#0c8599','#c2255c','#868e96','#5c940d','#a61e4d','#364fc7','#d9480f'];
+const sx=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function chBars(title,items,fmtv,opt={}){items=items.filter(x=>x[1]>0);if(!items.length)return'';const W=opt.w||680,lw=opt.lw||220,rh=24,vw=110,bw=W-lw-vw-10,mx=Math.max(...items.map(x=>x[1])),H=items.length*rh+8;
+  return`<div class="chart"><p style="margin:0 0 4px;font-weight:700;color:#1f3a68">${title}</p><svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Times New Roman,serif" font-size="12">${items.map(([l,v,c],i)=>{const y=i*rh+4,w=Math.max(2,v/mx*bw);return`<text x="${lw-6}" y="${y+15}" text-anchor="end" fill="#222">${sx(String(l).length>34?String(l).slice(0,33)+'…':l)}</text><rect x="${lw}" y="${y+3}" width="${w}" height="${rh-8}" rx="3" fill="${c||opt.color||PAL[0]}"/><text x="${lw+w+6}" y="${y+15}" fill="#111" font-weight="bold">${sx(fmtv(v))}</text>`}).join('')}</svg></div>`}
+function chDonut(title,items,fmtv){items=items.filter(x=>x[1]>0);if(!items.length)return'';const tot=items.reduce((s,x)=>s+x[1],0),R=70,r=42,cx=90,cy=90;let a=-Math.PI/2;
+  const arcs=items.map(([l,v],i)=>{const f=v/tot,a2=a+f*2*Math.PI,lg=f>.5?1:0,p=(ang,rad)=>[cx+rad*Math.cos(ang),cy+rad*Math.sin(ang)],[x1,y1]=p(a,R),[x2,y2]=p(a2,R),[x3,y3]=p(a2,r),[x4,y4]=p(a,r);const d=f>=.9999?`M${cx-R},${cy}a${R},${R} 0 1,0 ${2*R},0a${R},${R} 0 1,0 ${-2*R},0M${cx-r},${cy}a${r},${r} 0 1,1 ${2*r},0a${r},${r} 0 1,1 ${-2*r},0`:`M${x1},${y1}A${R},${R} 0 ${lg},1 ${x2},${y2}L${x3},${y3}A${r},${r} 0 ${lg},0 ${x4},${y4}Z`;a=a2;return`<path d="${d}" fill="${PAL[i%PAL.length]}" fill-rule="evenodd"/>`}).join('');
+  const lg=items.map(([l,v],i)=>`<g transform="translate(200,${14+i*20})"><rect width="12" height="12" rx="2" fill="${PAL[i%PAL.length]}"/><text x="18" y="11">${sx(l)} – ${(v/tot*100).toFixed(1)}%</text></g>`).join('');
+  return`<div class="chart"><p style="margin:0 0 4px;font-weight:700;color:#1f3a68">${title}</p><svg style="max-width:520px" viewBox="0 0 520 ${Math.max(180,items.length*20+20)}" xmlns="http://www.w3.org/2000/svg" font-family="Times New Roman,serif" font-size="12">${arcs}<text x="${cx}" y="${cy-2}" text-anchor="middle" font-weight="bold" font-size="13">${sx(fmtv(tot))}</text><text x="${cx}" y="${cy+14}" text-anchor="middle" font-size="10" fill="#555">${sx(title.split('(')[1]?'('+title.split('(')[1]:'')}</text>${lg}</svg></div>`}
+function chStack(title,rows,keys,fmtv){rows=rows.filter(r=>r[1].reduce((s,x)=>s+x,0)>0);if(!rows.length)return'';const W=680,lw=150,rh=24,bw=W-lw-60,mx=Math.max(...rows.map(r=>r[1].reduce((s,x)=>s+x,0))),H=rows.length*rh+34,C=['#1f3a68','#f59f00','#c62f3b'];
+  return`<div class="chart"><p style="margin:0 0 4px;font-weight:700;color:#1f3a68">${title}</p><svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Times New Roman,serif" font-size="12">${rows.map(([l,vs],i)=>{const y=i*rh+4;let x=lw;const tot=vs.reduce((s,v)=>s+v,0);return`<text x="${lw-6}" y="${y+15}" text-anchor="end">${sx(l)}</text>`+vs.map((v,k)=>{const w=v/mx*bw;const s=`<rect x="${x}" y="${y+3}" width="${w}" height="${rh-8}" fill="${C[k]}"/>${w>16?`<text x="${x+w/2}" y="${y+15}" text-anchor="middle" fill="#fff" font-size="11">${v}</text>`:''}`;x+=w;return v?s:''}).join('')+`<text x="${x+6}" y="${y+15}" font-weight="bold">${fmtv(tot)}</text>`}).join('')}${keys.map((k,i)=>`<g transform="translate(${lw+i*190},${rows.length*rh+12})"><rect width="12" height="12" fill="${C[i]}"/><text x="16" y="11">${sx(k)}</text></g>`).join('')}</svg></div>`}
+
 const DPD={bh:['Phòng Bán hàng','Sales Department','Depatman Vant'],gp:['Phòng Giải pháp Khách hàng Doanh nghiệp','Enterprise Customer Solutions Department','Depatman Solisyon Kliyan Antrepriz'],fin:['Trung tâm Fintech','Fintech Center','Sant Fintech'],qlts:['Phòng Quản lý tài sản','Asset Management Department','Depatman Jesyon Byen'],tc:['Phòng Tài chính – Kế toán','Finance & Accounting Department','Depatman Finans ak Kontablite'],vas:['Phòng VAS','VAS Department','Depatman VAS'],cn:['Các chi nhánh / thủ kho','Branches / warehouse keepers','Branch yo / responsab depo']};
 let DPC=store.get('dept',{});
 const DP=(k,L)=>DPC[k]||DPD[k][L==='en'?1:L==='ht'?2:0];
@@ -879,7 +894,8 @@ function ageHTML(L,ed,subset){const N=n=>nl(n,L),ag=AGBL(L),names=subset?new Set
     const a=AGACT[i],dep=i===4?DP('qlts',L):([...new Set(topG.map(gDept))].sort().map(k=>DP(k,L)).join(', ')||DP(a[0],L));return`<tr><td><b>${ag[i]}</b></td><td align="right">${new Set(l.map(r=>r.nm)).size}</td><td align="right">${N(q)}</td><td align="right">${tq?(q/tq*100).toFixed(1):0}%</td><td>${esc(main)}</td><td ${ed}>${tr3(L,a[1],a[2],a[3])}</td><td ${ed}>${esc(dep)}</td><td>${q?addD(a[4]):''}</td></tr>`}).join('');
   const dm=R.filter(r=>r.st!=='New'),dq=dm.reduce((s,r)=>s+r.q,0);
   const big=AGB.map((x,i)=>[i,R.filter(r=>r.b===i).reduce((s,r)=>s+r.q,0)]).sort((a,b)=>b[1]-a[1])[0];
-  return`<p style="margin:10px 0 2px"><b>${tr3(L,'Phân tích theo tuổi tồn','Analysis by stock age','Analiz selon laj stòk')}${subset?tr3(L,' (các mặt hàng trùng với đơn vị)',' (items also held by your unit)',' (atik inite w la genyen tou)'):''}:</b></p>
+  const AC=['#2f5bd3','#d98a00','#e0662b','#c62f3b','#7a1020'],chart=chBars(tr3(L,'Số lượng tồn theo tuổi','Quantity by age','Kantite pa laj'),AGB.map((x,i)=>[ag[i],R.filter(r=>r.b===i).reduce((s,r)=>s+r.q,0),AC[i]]),v=>N(v),{lw:120});
+  return chart+`<p style="margin:10px 0 2px"><b>${tr3(L,'Phân tích theo tuổi tồn','Analysis by stock age','Analiz selon laj stòk')}${subset?tr3(L,' (các mặt hàng trùng với đơn vị)',' (items also held by your unit)',' (atik inite w la genyen tou)'):''}:</b></p>
   <table><thead><tr><th>${tr3(L,'Tuổi tồn','Age','Laj')}</th><th>${tr3(L,'Số mặt hàng','Items','Atik')}</th><th>${tr3(L,'Số lượng','Quantity','Kantite')}</th><th>${tr3(L,'Tỷ trọng','Share','Pòsyon')}</th><th>${tr3(L,'Nhóm chính','Main groups','Gwoup prensipal')}</th><th>${tr3(L,'Hướng xử lý','Action','Aksyon')}</th><th>${tr3(L,'Phòng ban chủ trì','Lead department','Depatman responsab')}</th><th>${tr3(L,'Thời hạn','Deadline','Dèlè')}</th></tr></thead><tbody>${rows}
   ${dq?`<tr><td><b>${tr3(L,'Hàng hỏng','Damaged','Domaje')}</b></td><td align="right">${new Set(dm.map(r=>r.nm)).size}</td><td align="right">${N(dq)}</td><td align="right">${tq?(dq/tq*100).toFixed(1):0}%</td><td></td><td ${ed}>${tr3(L,'Kiểm định, lập hồ sơ xử lý hàng hỏng.','Inspect and prepare a file to handle damaged goods.','Enspekte epi prepare dosye pou machandiz domaje.')}</td><td ${ed}>${esc(depsOf(dm,L))}, ${esc(DP('qlts',L))}</td><td>${addD(45)}</td></tr>`:''}</tbody></table>
   <p ${ed}>${tr3(L,`Nhóm tuổi chiếm tỷ trọng lớn nhất là <b>${ag[big[0]]}</b> (${tq?(big[1]/tq*100).toFixed(1):0}% số lượng). Hàng càng tồn lâu càng giảm khả năng tiêu thụ và tăng rủi ro hết hạn, hỏng, mất giá trị; cần xử lý dứt điểm theo từng nhóm tuổi như bảng trên.`,`The largest age group is <b>${ag[big[0]]}</b> (${tq?(big[1]/tq*100).toFixed(1):0}% of quantity). The longer goods stay, the harder they sell and the higher the risk of expiry, damage and loss of value; each age group should be settled as shown above.`,`Gwoup laj ki pi gwo a se <b>${ag[big[0]]}</b> (${tq?(big[1]/tq*100).toFixed(1):0}% kantite). Plis machandiz rete lontan, se plis li difisil pou vann epi risk ekspirasyon, domaj ak pèt valè ogmante; fòk chak gwoup laj trete jan tablo a montre.`)}</p>`}
@@ -932,9 +948,10 @@ function brDocL(b,L){const ed='contenteditable="true"',rd=endOf(DATA)||pd(STK[MO
   H.push(`<h4>I. ${tr3(L,'TỒN KHO TẠI ĐƠN VỊ','STOCK AT YOUR UNIT','STÒK NAN INITE W LA')}</h4>`);
   if(s.length){const v=s.reduce((x,r)=>x+r.val,0),df=s.filter(r=>r.tot!==r.q+r.u).length,pend=s.filter(r=>r.po||r.pi).length;
     const cmp=SKP?' '+tr3(L,`So với ${mlabel(SKP.k).toLowerCase()}: ${s.filter(r=>r.prev!=null&&r.prev!==r.tot).length} dòng thay đổi số lượng, ${s.filter(r=>r.prev===null).length} dòng mới.`,`Versus last month: ${s.filter(r=>r.prev!=null&&r.prev!==r.tot).length} lines changed, ${s.filter(r=>r.prev===null).length} new lines.`,`Konpare ak mwa pase: ${s.filter(r=>r.prev!=null&&r.prev!==r.tot).length} liy chanje, ${s.filter(r=>r.prev===null).length} nouvo liy.`):'';
-    H.push(`<p ${ed}>${tr3(L,`Báo cáo tồn kho ngày ${esc(STK[MON].meta.date)}: <b>${s.length} dòng hàng</b>, tổng số lượng <b>${N(s.reduce((x,r)=>x+r.tot,0))}</b>, thành tiền <b>${N(Math.round(v))} HTG</b>; ${pend} dòng hàng đang liên quan giao dịch treo; ${df} dòng có số Tổng khác số Khả dụng cần rà soát.`,`Stock report of ${esc(STK[MON].meta.date)}: <b>${s.length} lines</b>, total quantity <b>${N(s.reduce((x,r)=>x+r.tot,0))}</b>, amount <b>${N(Math.round(v))} HTG</b>; ${pend} lines tied to pending transactions; ${df} lines where Total differs from Available need review.`,`Rapò stòk ${esc(STK[MON].meta.date)}: <b>${s.length} liy</b>, kantite total <b>${N(s.reduce((x,r)=>x+r.tot,0))}</b>, montan <b>${N(Math.round(v))} HTG</b>; ${pend} liy lye ak tranzaksyon an atant; ${df} liy kote Total diferan ak Disponib bezwen revize.`)}${cmp}</p>`);
+    H.push(`<p ${ed}>${tr3(L,`Báo cáo tồn kho ngày ${esc(STK[MON].meta.date)}: <b>${s.length} dòng hàng</b>, tổng số lượng <b>${N(s.reduce((x,r)=>x+r.tot,0))}</b>, thành tiền <b>${N(Math.round(v))} USD</b>${pend?`; ${pend} dòng hàng đang liên quan giao dịch treo`:''}${df?`; ${df} dòng có số Tổng khác số Khả dụng cần rà soát`:''}.`,`Stock report of ${esc(STK[MON].meta.date)}: <b>${s.length} lines</b>, total quantity <b>${N(s.reduce((x,r)=>x+r.tot,0))}</b>, amount <b>${N(Math.round(v))} USD</b>${pend?`; ${pend} lines tied to pending transactions`:''}${df?`; ${df} lines where Total differs from Available need review`:''}.`,`Rapò stòk ${esc(STK[MON].meta.date)}: <b>${s.length} liy</b>, kantite total <b>${N(s.reduce((x,r)=>x+r.tot,0))}</b>, montan <b>${N(Math.round(v))} USD</b>${pend?`; ${pend} liy lye ak tranzaksyon an atant`:''}${df?`; ${df} liy kote Total diferan ak Disponib bezwen revize`:''}.`)}${cmp}</p>`);
+    H.push(chBars(tr3(L,'Mặt hàng có thành tiền lớn nhất (USD)','Top items by amount (USD)','Atik ki gen plis montan (USD)'),s.slice().sort((a,b)=>b.val-a.val).slice(0,8).map(r=>[r.nm,r.val]),v=>'$'+N(Math.round(v)),{lw:230}));
     const top=s.slice().sort((a,b)=>(b.po+b.pi>0)-(a.po+a.pi>0)||b.val-a.val).slice(0,15);
-    H.push(`<table><thead><tr><th>${tr3(L,'STT','No.','No')}</th><th>${tr3(L,'Tên hàng','Item','Atik')}</th><th>${tr3(L,'Loại hàng','Type','Kalite')}</th><th>${tr3(L,'Khả dụng','Available','Disponib')}</th><th>${tr3(L,'Tổng','Total','Total')}</th><th>${tr3(L,'Thành tiền (HTG)','Amount (HTG)','Montan (HTG)')}</th><th>${tr3(L,'Treo chờ xuất','Pending out','An atant sòti')}</th><th>${tr3(L,'Treo chờ nhận','Pending in','An atant antre')}</th></tr></thead><tbody>${top.map((r,i)=>`<tr><td align="center">${i+1}</td><td>${esc(r.nm)}</td><td>${esc(r.ty)}</td><td align="right">${N(r.q)}</td><td align="right">${N(r.tot)}</td><td align="right">${r.val?N(Math.round(r.val)):''}</td><td align="right">${r.po?N(r.po):''}</td><td align="right">${r.pi?N(r.pi):''}</td></tr>`).join('')}</tbody></table>${s.length>15?`<p style="margin:2px 0;font-size:12px"><i>${tr3(L,`Trích ${top.length}/${s.length} dòng: ưu tiên hàng đang treo, sau đó theo giá trị.`,`Showing ${top.length}/${s.length} lines: pending items first, then by value.`,`Montre ${top.length}/${s.length} liy: atik an atant an premye, apre selon valè.`)}</i></p>`:''}`)}
+    H.push(`<table><thead><tr><th>${tr3(L,'STT','No.','No')}</th><th>${tr3(L,'Tên hàng','Item','Atik')}</th><th>${tr3(L,'Loại hàng','Type','Kalite')}</th><th>${tr3(L,'Khả dụng','Available','Disponib')}</th><th>${tr3(L,'Tổng','Total','Total')}</th><th>${tr3(L,'Thành tiền (USD)','Amount (USD)','Montan (USD)')}</th><th>${tr3(L,'Treo chờ xuất','Pending out','An atant sòti')}</th><th>${tr3(L,'Treo chờ nhận','Pending in','An atant antre')}</th></tr></thead><tbody>${top.map((r,i)=>`<tr><td align="center">${i+1}</td><td>${esc(r.nm)}</td><td>${esc(r.ty)}</td><td align="right">${N(r.q)}</td><td align="right">${N(r.tot)}</td><td align="right">${r.val?N(Math.round(r.val)):''}</td><td align="right">${r.po?N(r.po):''}</td><td align="right">${r.pi?N(r.pi):''}</td></tr>`).join('')}</tbody></table>${s.length>15?`<p style="margin:2px 0;font-size:12px"><i>${tr3(L,`Trích ${top.length}/${s.length} dòng: ưu tiên hàng đang treo, sau đó theo giá trị.`,`Showing ${top.length}/${s.length} lines: pending items first, then by value.`,`Montre ${top.length}/${s.length} liy: atik an atant an premye, apre selon valè.`)}</i></p>`:''}`)}
   else H.push(`<p ${ed}>${STK[MON]?tr3(L,'Không có tồn kho tại đơn vị trong báo cáo.','No stock at your unit in the report.','Pa gen stòk nan inite w la nan rapò a.'):tr3(L,'Chưa có báo cáo tồn kho tháng này.','No stock report for this month yet.','Poko gen rapò stòk pou mwa sa a.')}</p>`);
 H.push(`<h4>II. ${tr3(L,'GIAO DỊCH HÀNG HÓA TREO','PENDING STOCK TRANSACTIONS','TRANZAKSYON MACHANDIZ AN ATANT')}</h4>`);
   if(l.length){const ne=l.filter(t=>t.st.k==='ne').length,ni=l.filter(t=>t.st.k==='ni').length,nc=l.filter(t=>t.st.k==='nc').length,still=PTX.key?l.filter(t=>PTX.some(x=>x.code===t.code)).length:null;
@@ -967,7 +984,7 @@ H.push(`<h4>II. ${tr3(L,'GIAO DỊCH HÀNG HÓA TREO','PENDING STOCK TRANSACTION
     ${row(tr3(L,'Treo quá 7 ngày','Pending > 7 days','An atant > 7 jou'),me.lt,avg('lt').toFixed(1),tot('lt'),b==='NC'?'':rk('lt')+'/'+M.length)}
     ${row(tr3(L,'Lâu nhất (ngày)','Oldest (days)','Pi ansyen (jou)'),me.mx,avg('mx').toFixed(0),Math.max(0,...M.map(([,o])=>o.mx)),b==='NC'?'':rk('mx')+'/'+M.length)}
     ${row(tr3(L,'SL tồn kho','Stock qty','Kantite stòk'),N(me.sl),N(Math.round(avg('sl'))),N(tot('sl')),b==='NC'?'':rk('sl')+'/'+M.length)}
-    ${row(tr3(L,'Thành tiền (HTG)','Amount (HTG)','Montan (HTG)'),N(Math.round(me.v)),N(Math.round(avg('v'))),N(Math.round(tot('v'))),b==='NC'?'':rk('v')+'/'+M.length)}
+    ${row(tr3(L,'Thành tiền (USD)','Amount (USD)','Montan (USD)'),N(Math.round(me.v)),N(Math.round(avg('v'))),N(Math.round(tot('v'))),b==='NC'?'':rk('v')+'/'+M.length)}
     ${pv!=null?row(tr3(L,'Giao dịch treo tháng trước','Pending last month','An atant mwa pase'),pv,'','',''):''}</tbody></table>`);
   const pts=[];
   if(me.n&&b!=='NC')pts.push(tr3(L,`Số giao dịch treo ${me.n>avg('n')?'<b>cao hơn</b>':'thấp hơn hoặc bằng'} bình quân các chi nhánh (${avg('n').toFixed(1)}).`,`Pending transactions are ${me.n>avg('n')?'<b>above</b>':'at or below'} the branch average (${avg('n').toFixed(1)}).`,`Tranzaksyon an atant yo ${me.n>avg('n')?'<b>pi wo</b> pase':'egal oswa pi ba pase'} mwayèn branch yo (${avg('n').toFixed(1)}).`));
@@ -1000,7 +1017,7 @@ H.push(`<h4>II. ${tr3(L,'GIAO DỊCH HÀNG HÓA TREO','PENDING STOCK TRANSACTION
   H.push(`<div class="sig"><div style="text-align:left;font-weight:400;font-size:13px"><b><i>${tr3(L,'Nơi nhận','Distribution','Destinatè')}:</i></b><br>– ${tr3(L,'Như trên','As above','Jan sa ekri anwo a')};<br>– ${tr3(L,'Ban TGĐ (để b/c)','General Management (for information)','Direksyon Jeneral (pou enfòmasyon)')};<br>– ${tr3(L,'Lưu: QLTS','File: Asset Management','Achiv: Jesyon Byen')}.</div><div>${tr3(L,'PHÒNG QUẢN LÝ TÀI SẢN','ASSET MANAGEMENT DEPARTMENT','DEPATMAN JESYON BYEN')}</div></div><div style="height:60px"></div>`);
   {let n=1;if(s.length)H.push(apxStock(L,s,n++));if(AGD[MON]&&(b==='NC'||agMatch.length)){const uq={};s.forEach(r=>{const k=nk(r.nm);uq[k]=(uq[k]||0)+r.tot});H.push(apxAged(L,b==='NC'?AGI:agMatch,n++,b==='NC'?null:uq))}if(b==='NC'){const x=apxNxt(L,n);if(x)H.push(x)}}
   return H.join('')}
-function rpRender(){if($('#vRep').hidden)return;
+function rpRender(){if($('#vRep').hidden)return;{const r=$('#rep');r.classList.remove('editing');r.contentEditable='inherit';const b=$('#rpEdit');if(b)b.textContent=trS('✏ Sửa toàn bộ')}
   $('#rpBrWrap').hidden=RPM!=='br';document.querySelectorAll('#rpMode button').forEach(x=>x.classList.toggle('pri',x.dataset.rpm===RPM));
   if(RPM==='br'){const w=$('#rpBrWrap');w.lastElementChild.appendChild($('#rep'));return rpBrRender()}else $('#rpBrWrap').after($('#rep'));
   const L=RL(),N=n=>nl(n,L),O=[],H=s=>O.push(s),ed='contenteditable="true"',rd=endOf(DATA)||pd(STK[MON]?.meta.date)||pd(AGD[MON]?.meta.date)||today,ag=AGBL(L);
@@ -1012,19 +1029,22 @@ function rpRender(){if($('#vRep').hidden)return;
   if(STK[MON]){const W={};SK.forEach(r=>{const o=W[r.br]??={q:0,v:0,po:0,pi:0,wh:new Set()};o.q+=r.tot;o.v+=r.val;o.po+=r.po?1:0;o.pi+=r.pi?1:0;o.wh.add(r.wh)});const tv=SK.reduce((s,r)=>s+r.val,0),tq=SK.reduce((s,r)=>s+r.tot,0);
     const isMain=k=>k==='NC'||BR[k]||k.startsWith('D:'),main=Object.entries(W).filter(([k])=>isMain(k)).sort((a,b)=>b[1].v-a[1].v),oth=Object.entries(W).filter(([k])=>!isMain(k)),ov=oth.reduce((s,[,o])=>s+o.v,0),pc=v=>tv?(v/tv*100).toFixed(1)+'%':'0%';
     const unitName=(k,o)=>k==='NC'?brL('NC',L):k.startsWith('D:')?DP(k.slice(2),L)+' ('+[...o.wh].join(', ')+')':k+' – '+brL(k,L)+(o.wh.has('OUEBR')?' (+OUEBR)':'');
-    H(`<p ${ed}>${tr3(L,`Báo cáo tồn kho ngày ${esc(STK[MON].meta.date)} có tổng số lượng <b>${N(tq)}</b> tại ${new Set(SK.map(r=>r.wh)).size} kho, thành tiền <b>${N(Math.round(tv))} HTG</b> (số lượng × đơn giá trên báo cáo). Có ${SK.filter(r=>r.po||r.pi).length} dòng hàng đang liên quan đến giao dịch treo.`,`The stock report of ${esc(STK[MON].meta.date)} shows a total quantity of <b>${N(tq)}</b> in ${new Set(SK.map(r=>r.wh)).size} warehouses, amount <b>${N(Math.round(tv))} HTG</b> (quantity × report unit price). ${SK.filter(r=>r.po||r.pi).length} lines are tied to pending transactions.`,`Rapò stòk ${esc(STK[MON].meta.date)} montre yon kantite total <b>${N(tq)}</b> nan ${new Set(SK.map(r=>r.wh)).size} depo, montan <b>${N(Math.round(tv))} HTG</b> (kantite × pri inite rapò a). ${SK.filter(r=>r.po||r.pi).length} liy lye ak tranzaksyon an atant.`)}</p>`);
+    H(`<p ${ed}>${tr3(L,`Báo cáo tồn kho ngày ${esc(STK[MON].meta.date)} có tổng số lượng <b>${N(tq)}</b> tại ${new Set(SK.map(r=>r.wh)).size} kho, thành tiền <b>${N(Math.round(tv))} USD</b> (số lượng × đơn giá ÷ tỷ giá ${RATE} HTG/USD).`,`The stock report of ${esc(STK[MON].meta.date)} shows a total quantity of <b>${N(tq)}</b> in ${new Set(SK.map(r=>r.wh)).size} warehouses, amount <b>${N(Math.round(tv))} USD</b> (quantity × unit price ÷ rate ${RATE} HTG/USD).`,`Rapò stòk ${esc(STK[MON].meta.date)} montre yon kantite total <b>${N(tq)}</b> nan ${new Set(SK.map(r=>r.wh)).size} depo, montan <b>${N(Math.round(tv))} USD</b> (kantite × pri inite ÷ to ${RATE} HTG/USD).`)}</p>`);
     H(`<p style="margin:8px 0 2px"><b>1. ${tr3(L,'Theo chi nhánh / đơn vị','By branch / unit','Pa branch / inite')}</b></p>`);
-    const th=[tr3(L,'Kho / đơn vị','Warehouse / unit','Depo / inite'),tr3(L,'Số lượng','Quantity','Kantite'),tr3(L,'Thành tiền (HTG)','Amount (HTG)','Montan (HTG)'),tr3(L,'Tỷ trọng','Share','Pòsyon'),tr3(L,'Dòng đang treo xuất','Lines pending out','Liy an atant sòti'),tr3(L,'Dòng đang treo nhận','Lines pending in','Liy an atant antre')];
+    const th=[tr3(L,'Kho / đơn vị','Warehouse / unit','Depo / inite'),tr3(L,'Số lượng','Quantity','Kantite'),tr3(L,'Thành tiền (USD)','Amount (USD)','Montan (USD)'),tr3(L,'Tỷ trọng','Share','Pòsyon'),tr3(L,'Dòng đang treo xuất','Lines pending out','Liy an atant sòti'),tr3(L,'Dòng đang treo nhận','Lines pending in','Liy an atant antre')];
     H(`<table><thead><tr>${th.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${main.map(([k,o])=>`<tr><td>${esc(unitName(k,o))}</td><td align="right">${N(o.q)}</td><td align="right">${N(Math.round(o.v))}</td><td align="right">${pc(o.v)}</td><td align="right">${o.po||''}</td><td align="right">${o.pi||''}</td></tr>`).join('')}${oth.length?`<tr><td>${tr3(L,`Kho khác (${oth.length} kho: test, cá nhân, mã cũ)`,`Other warehouses (${oth.length}: test, personal, old codes)`,`Lòt depo (${oth.length}: tès, pèsonèl, ansyen kòd)`)}<div style="font-size:11px;color:#555">${esc(oth.flatMap(([,o])=>[...o.wh]).join(', '))}</div></td><td align="right">${N(oth.reduce((s,[,o])=>s+o.q,0))}</td><td align="right">${N(Math.round(ov))}</td><td align="right">${pc(ov)}</td><td></td><td></td></tr>`:''}</tbody></table>`);
+    H(`<div>`+chBars(tr3(L,'Kho công ty và các phòng ban (USD)','Company warehouse and departments (USD)','Depo konpayi ak depatman yo (USD)'),main.filter(([k])=>k==='NC'||k.startsWith('D:')||k==='VAS').map(([k,o])=>[unitName(k,o).replace(/ \(.*\)$/,''),o.v,k==='NC'?'#1f3a68':'#7048e8']),v=>'$'+N(Math.round(v)),{lw:230})+chBars(tr3(L,'Các chi nhánh (USD)','Branches (USD)','Branch yo (USD)'),main.filter(([k])=>BR[k]&&k!=='VAS').map(([k,o])=>[k+' – '+brL(k,L),o.v,'#e8590c']),v=>'$'+N(Math.round(v)),{lw:230})+`</div>`);
     const TY={};SK.forEach(r=>{const o=TY[r.ty||'—']??={q:0,v:0,wh:new Set(),it:{}};o.q+=r.tot;o.v+=r.val;o.wh.add(r.wh);o.it[r.nm]=(o.it[r.nm]||0)+r.val});
-    H(`<p style="margin:10px 0 2px"><b>2. ${tr3(L,'Theo loại hàng (tồn gì)','By goods type (what is in stock)','Pa kalite machandiz (sa ki an stòk)')}</b></p><table><thead><tr><th>${tr3(L,'Loại hàng','Goods type','Kalite')}</th><th>${tr3(L,'Số lượng','Quantity','Kantite')}</th><th>${tr3(L,'Thành tiền (HTG)','Amount (HTG)','Montan (HTG)')}</th><th>${tr3(L,'Tỷ trọng','Share','Pòsyon')}</th><th>${tr3(L,'Số kho','Warehouses','Depo')}</th><th>${tr3(L,'Mặt hàng chính','Main items','Atik prensipal')}</th></tr></thead><tbody>${Object.entries(TY).sort((a,b)=>b[1].v-a[1].v||b[1].q-a[1].q).map(([ty,o])=>`<tr><td>${esc(ty)}</td><td align="right">${N(o.q)}</td><td align="right">${N(Math.round(o.v))}</td><td align="right">${pc(o.v)}</td><td align="right">${o.wh.size}</td><td>${esc(Object.entries(o.it).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([n])=>n).join(', '))}</td></tr>`).join('')}<tr><th align="left">${tr3(L,'Tổng','Total','Total')}</th><th align="right">${N(tq)}</th><th align="right">${N(Math.round(tv))}</th><th align="right">100%</th><th align="right">${new Set(SK.map(r=>r.wh)).size}</th><th></th></tr></tbody></table>`)}
+    H(`<p style="margin:10px 0 2px"><b>2. ${tr3(L,'Theo loại hàng (tồn gì)','By goods type (what is in stock)','Pa kalite machandiz (sa ki an stòk)')}</b></p><table><thead><tr><th>${tr3(L,'Loại hàng','Goods type','Kalite')}</th><th>${tr3(L,'Số lượng','Quantity','Kantite')}</th><th>${tr3(L,'Thành tiền (USD)','Amount (USD)','Montan (USD)')}</th><th>${tr3(L,'Tỷ trọng','Share','Pòsyon')}</th><th>${tr3(L,'Số kho','Warehouses','Depo')}</th><th>${tr3(L,'Mặt hàng chính','Main items','Atik prensipal')}</th></tr></thead><tbody>${Object.entries(TY).sort((a,b)=>b[1].v-a[1].v||b[1].q-a[1].q).map(([ty,o])=>`<tr><td>${esc(ty)}</td><td align="right">${N(o.q)}</td><td align="right">${N(Math.round(o.v))}</td><td align="right">${pc(o.v)}</td><td align="right">${o.wh.size}</td><td>${esc(Object.entries(o.it).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([n])=>n).join(', '))}</td></tr>`).join('')}<tr><th align="left">${tr3(L,'Tổng','Total','Total')}</th><th align="right">${N(tq)}</th><th align="right">${N(Math.round(tv))}</th><th align="right">100%</th><th align="right">${new Set(SK.map(r=>r.wh)).size}</th><th></th></tr></tbody></table>`);
+    H(chDonut(tr3(L,'Cơ cấu tồn kho theo loại hàng (USD)','Stock mix by goods type (USD)','Estrikti stòk pa kalite (USD)'),Object.entries(TY).sort((a,b)=>b[1].v-a[1].v).map(([k,o])=>[k,o.v]),v=>'$'+N(Math.round(v))))}
   else H(`<p ${ed}>${tr3(L,'Chưa có báo cáo tồn kho cho tháng này.','No stock report for this month yet.','Poko gen rapò stòk pou mwa sa a.')}</p>`);
   H(`<h4>II. ${tr3(L,'GIAO DỊCH HÀNG HÓA TREO','PENDING STOCK TRANSACTIONS','TRANZAKSYON MACHANDIZ AN ATANT')}</h4>`);
   if(TX.length){const ne=c(TX,'ne'),ni=c(TX,'ni'),nc=c(TX,'nc'),t0=TX[0];
     let cmp='';if(PTX.key){const d=TX.length-PTX.length,st=TX.filter(t=>PTX.some(x=>x.code===t.code)).length;cmp=' '+tr3(L,`So với ${mlabel(PTX.key).toLowerCase()} (${PTX.length} giao dịch): ${d>=0?'tăng':'giảm'} ${Math.abs(d)} giao dịch, còn ${st} giao dịch treo từ tháng trước.`,`Versus last month (${PTX.length}): ${d>=0?'up':'down'} ${Math.abs(d)}, with ${st} still pending from last month.`,`Konpare ak mwa pase (${PTX.length}): ${d>=0?'ogmante':'diminye'} ${Math.abs(d)}, ${st} toujou an atant depi mwa pase.`)}
     H(`<p ${ed}>${tr3(L,`Toàn hệ thống còn <b>${TX.length} giao dịch treo</b> tại <b>${bs.length} đơn vị</b>, gồm ${ne} giao dịch đã lập phiếu chưa xuất kho, ${ni} giao dịch đã lập lệnh nhập chưa nhập kho, ${nc} giao dịch đã xuất nhưng kho nhận chưa xác nhận. Có <b>${late.length} giao dịch treo quá 7 ngày</b>; giao dịch lâu nhất là ${esc(t0.code)} (${esc(t0.b)}, ${t0.days} ngày).`,`There are <b>${TX.length} pending transactions</b> at <b>${bs.length} units</b>: ${ne} notes created but not exported, ${ni} import notes not imported, ${nc} exported but not confirmed by the receiver. <b>${late.length} have been pending over 7 days</b>; the oldest is ${esc(t0.code)} (${esc(t0.b)}, ${t0.days} days).`,`Gen <b>${TX.length} tranzaksyon an atant</b> nan <b>${bs.length} inite</b>: ${ne} nòt kreye poko soti, ${ni} nòt antre poko antre, ${nc} soti men depo resevwa poko konfime. <b>${late.length} an atant plis pase 7 jou</b>; pi ansyen an se ${esc(t0.code)} (${esc(t0.b)}, ${t0.days} jou).`)}${cmp}</p>`);
     const th=[tr3(L,'Đơn vị','Unit','Inite'),tr3(L,'Số GD treo','Pending','An atant'),tr3(L,'Chưa xuất','Not exported','Poko soti'),tr3(L,'Chưa nhập','Not imported','Poko antre'),tr3(L,'Chưa xác nhận','Not confirmed','Poko konfime'),tr3(L,'> 7 ngày','> 7 days','> 7 jou'),tr3(L,'Lâu nhất (ngày)','Oldest (days)','Pi ansyen (jou)')];
-    H(`<table><thead><tr>${th.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${bs.map(([b,l])=>`<tr><td>${esc(b)} – ${esc(brL(b,L))}</td><td align="right">${l.length}</td><td align="right">${c(l,'ne')}</td><td align="right">${c(l,'ni')}</td><td align="right">${c(l,'nc')}</td><td align="right">${l.filter(t=>t.days>7).length}</td><td align="right">${l[0].days}</td></tr>`).join('')}<tr><th align="left">${tr3(L,'Tổng','Total','Total')}</th><th align="right">${TX.length}</th><th align="right">${ne}</th><th align="right">${ni}</th><th align="right">${nc}</th><th align="right">${late.length}</th><th align="right">${t0.days}</th></tr></tbody></table>`)}
+    H(`<table><thead><tr>${th.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${bs.map(([b,l])=>`<tr><td>${esc(b)} – ${esc(brL(b,L))}</td><td align="right">${l.length}</td><td align="right">${c(l,'ne')}</td><td align="right">${c(l,'ni')}</td><td align="right">${c(l,'nc')}</td><td align="right">${l.filter(t=>t.days>7).length}</td><td align="right">${l[0].days}</td></tr>`).join('')}<tr><th align="left">${tr3(L,'Tổng','Total','Total')}</th><th align="right">${TX.length}</th><th align="right">${ne}</th><th align="right">${ni}</th><th align="right">${nc}</th><th align="right">${late.length}</th><th align="right">${t0.days}</th></tr></tbody></table>`);
+    H(chStack(tr3(L,'Giao dịch treo theo đơn vị và trạng thái','Pending transactions by unit and status','Tranzaksyon an atant pa inite ak estati'),bs.map(([b,l])=>[b,[c(l,'ne'),c(l,'ni'),c(l,'nc')]]),[tr3(L,'Chưa xuất','Not exported','Poko soti'),tr3(L,'Chưa nhập','Not imported','Poko antre'),tr3(L,'Chưa xác nhận','Not confirmed','Poko konfime')],v=>v))}
   else H(`<p ${ed}>${tr3(L,'Không có dữ liệu giao dịch treo cho tháng này.','No pending transaction data for this month.','Pa gen done tranzaksyon an atant pou mwa sa a.')}</p>`);
   H(`<h4>III. ${tr3(L,'HÀNG TỒN QUÁ 6 THÁNG CHƯA BÁN','GOODS UNSOLD FOR OVER 6 MONTHS','MACHANDIZ PA VANN PLIS PASE 6 MWA')}</h4>`);
   if(AGD[MON]){const q=AG.reduce((s,r)=>s+r.q,0),v=AG.reduce((s,r)=>s+r.val,0),dm=AG.filter(r=>r.st!=='New').reduce((s,r)=>s+r.q,0),q5=AG.filter(r=>r.b===4).reduce((s,r)=>s+r.q,0),p5=q?(q5/q*100).toFixed(1):0;
@@ -1034,7 +1054,7 @@ function rpRender(){if($('#vRep').hidden)return;
   else H(`<p ${ed}>${tr3(L,'Chưa có báo cáo hàng tồn lâu cho tháng này.','No aged-stock report for this month yet.','Poko gen rapò stòk ansyen pou mwa sa a.')}</p>`);
   H(`<h4>IV. ${tr3(L,'PHÂN TÍCH THEO CHI NHÁNH','ANALYSIS BY BRANCH','ANALIZ PA BRANCH')}</h4>`);
   const brs=[...new Set([...Object.keys(BR),...TX.map(t=>t.b)])].filter(b=>TX.some(t=>t.b===b)||SK.some(r=>r.br===b));
-  const th=[tr3(L,'Chi nhánh','Branch','Branch'),tr3(L,'GD treo','Pending','An atant'),tr3(L,'> 7 ngày','> 7 days','> 7 jou'),tr3(L,'Lâu nhất','Oldest','Pi ansyen'),tr3(L,'SL tồn kho','Stock qty','Kantite stòk'),tr3(L,'Thành tiền (HTG)','Amount (HTG)','Montan (HTG)'),tr3(L,'Đánh giá','Assessment','Evalyasyon')];
+  const th=[tr3(L,'Chi nhánh','Branch','Branch'),tr3(L,'GD treo','Pending','An atant'),tr3(L,'> 7 ngày','> 7 days','> 7 jou'),tr3(L,'Lâu nhất','Oldest','Pi ansyen'),tr3(L,'SL tồn kho','Stock qty','Kantite stòk'),tr3(L,'Thành tiền (USD)','Amount (USD)','Montan (USD)'),tr3(L,'Đánh giá','Assessment','Evalyasyon')];
   H(`<table><thead><tr>${th.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${brs.map(b=>{const l=TX.filter(t=>t.b===b),s=SK.filter(r=>r.br===b),lt=l.filter(t=>t.days>7).length,mx=l.length?Math.max(...l.map(t=>t.days)):0;
     const ev=lt?tr3(L,'Cần xử lý gấp','Urgent','Ijan'):l.length?tr3(L,'Theo dõi','Monitor','Swiv'):tr3(L,'Đạt','OK','Bon');return`<tr><td>${esc(b)} – ${esc(brL(b,L))}</td><td align="right">${l.length}</td><td align="right">${lt}</td><td align="right">${l.length?mx+' '+tr3(L,'ngày','days','jou'):''}</td><td align="right">${s.length?N(s.reduce((x,r)=>x+r.tot,0)):''}</td><td align="right">${s.length?N(Math.round(s.reduce((x,r)=>x+r.val,0))):''}</td><td ${ed}>${ev}</td></tr>`}).join('')}</tbody></table>`);
   const P=[],dl=rpDl(),lb=[...new Set(late.map(t=>t.b))].join(', '),nc=TX.filter(t=>t.st.k==='nc');
@@ -1056,7 +1076,9 @@ $('#rpDl').addEventListener('input',()=>rpRender());
 const allDocs=()=>rpBranches().map((b,i)=>`<div class="${i?'pb':''}">${brDoc(b)}</div>`).join('');
 $('#rpAllPrint').onclick=()=>{const a=$('#repAll');a.innerHTML=allDocs();a.hidden=false;try{window.print()}catch(e){toast('Không in được ở đây – dùng bản HTML offline')}setTimeout(()=>{a.hidden=true;a.innerHTML=''},500)};
 $('#rpAllWord').onclick=()=>wordOut(allDocs().replace(/class="pb"/g,'style="page-break-before:always"'),`Thong_bao_chi_nhanh_${MON}.doc`);
-$('#rpNo').addEventListener('input',()=>rpRender());$('#rpLang').addEventListener('change',()=>rpRender());
+$('#rpNo').addEventListener('input',()=>rpRender());
+$('#rpRate').value=RATE;$('#rpRate').addEventListener('change',()=>{const v=+$('#rpRate').value;if(v>0){RATE=v;store.set('rate',v);render();toast(trS('Đã đổi tỷ giá')+': 1 USD = '+v+' HTG')}});
+$('#rpEdit').onclick=()=>{const r=$('#rep'),on=!r.classList.contains('editing');r.classList.toggle('editing',on);r.contentEditable=on?'true':'inherit';$('#rpEdit').textContent=trS(on?'✔ Xong chỉnh sửa':'✏ Sửa toàn bộ');if(on)toast(trS('Đang ở chế độ sửa: bấm vào bất kỳ chữ, số, bảng nào để sửa. Đổi tháng / ngôn ngữ / tỷ giá sẽ lập lại báo cáo.'))};$('#rpLang').addEventListener('change',()=>rpRender());
 $('#rpPrint').onclick=()=>{try{window.print()}catch(e){toast('Không in được ở đây – dùng bản HTML offline')}};
 $('#rpCopy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([$('#rep').innerHTML],{type:'text/html'}),'text/plain':new Blob([$('#rep').innerText],{type:'text/plain'})})]);toast('Đã copy – dán vào Word / email')}catch(e){try{await navigator.clipboard.writeText($('#rep').innerText);toast('Đã copy nội dung')}catch(x){toast('Trình duyệt chặn copy')}}};
 function wordOut(body,name){try{const h='<html><head><meta charset="utf-8"><style>body{font-family:"Times New Roman";font-size:13pt}table{border-collapse:collapse;width:100%}th,td{border:1px solid #777;padding:3px 5px}h3,h4{color:#1f3a68}.hd2,.sig{display:table;width:100%}.hd2>div,.sig>div{display:table-cell;width:50%;text-align:center}</style></head><body>'+body+'</body></html>';
@@ -1116,9 +1138,25 @@ const TAB0=store.get('tab','ov');setTab(TAB0);
 
 /* ---------- i18n ---------- */
 const I18N=[
+["Tỷ giá 1 USD =", "Rate 1 USD =", "To 1 USD ="],
+["✏ Sửa toàn bộ", "✏ Edit all", "✏ Modifye tout"],
+["✔ Xong chỉnh sửa", "✔ Done editing", "✔ Fin modifye"],
+["Đã đổi tỷ giá", "Rate changed", "To chanje"],
+["Đang ở chế độ sửa: bấm vào bất kỳ chữ, số, bảng nào để sửa. Đổi tháng / ngôn ngữ / tỷ giá sẽ lập lại báo cáo.", "Edit mode: click any text, number or table to edit. Changing month / language / rate rebuilds the report.", "Mòd modifikasyon: klike sou nenpòt tèks, chif oswa tablo pou modifye. Chanje mwa / lang / to ap refè rapò a."],
+["Thành tiền (USD) = Tổng (Total) × Đơn giá trên báo cáo ÷ tỷ giá (mặc định 1 USD = 132 HTG, đổi trong tab Báo cáo hoặc Cài đặt). Mặt hàng đơn giá 0 không tính thành tiền.", "Amount (USD) = Total × report unit price ÷ exchange rate (default 1 USD = 132 HTG, change it in the Report tab). Items priced 0 have no amount.", "Montan (USD) = Total × pri inite rapò a ÷ to (default 1 USD = 132 HTG, chanje l nan onglè Rapò). Atik ki gen pri 0 pa gen montan."],
+["Giá trị tồn theo kho (USD)", "Stock amount by warehouse (USD)", "Montan stòk pa depo (USD)"],
+["Thành tiền (USD)", "Amount (USD)", "Montan (USD)"],
+["Giá trị tồn kho (USD)", "Stock amount (USD)", "Montan stòk (USD)"],
+["Giá trị nhập (USD)", "Receipt value (USD)", "Valè antre (USD)"],
+["Giá trị xuất (USD)", "Issue value (USD)", "Valè sòti (USD)"],
+["Giá trị tồn cuối (USD)", "Closing value (USD)", "Valè stòk final (USD)"],
+["Xuất theo đơn vị nhận (giá trị USD)", "Issues by receiving unit (USD value)", "Sòti pa inite (valè USD)"],
+["Nhập theo nguồn / lý do (giá trị USD)", "Receipts by source / reason (USD value)", "Antre pa sous / rezon (valè USD)"],
+["Giá trị tồn ước tính (USD)", "Estimated stock value (USD)", "Valè estime stòk (USD)"],
+
 ["Tổng tồn kho", "Total stock", "Stòk total"],
 
-["Thành tiền (HTG)", "Amount (HTG)", "Montan (HTG)"],
+["Thành tiền (USD)", "Amount (USD)", "Montan (USD)"],
 ["SL tồn kho", "Stock qty", "Kantite stòk"],
 ["Ngày nhập kho lâu nhất", "Oldest stock-in date", "Pi ansyen dat antre"],
 ["Ngày nhập kho gần nhất", "Latest stock-in date", "Dènye dat antre"],
@@ -1148,8 +1186,8 @@ const I18N=[
 ["Phân tích nhập – xuất – tồn (Kho công ty)", "Stock in – out – balance analysis (company warehouse)", "Analiz antre – sòti – stòk (depo konpayi)"],
 ["Chưa có giao dịch xuất/nhập kho cho tháng này. Admin nạp file", "No stock transactions for this month. Admin loads the file", "Pa gen tranzaksyon depo pou mwa sa a. Admin chaje fichye"],
 ["(nạp được nhiều tháng cùng lúc).", "(several months can be loaded at once).", "(ka chaje plizyè mwa ansanm)."],
-["Xuất theo đơn vị nhận (giá trị HTG)", "Issues by receiving unit (HTG value)", "Sòti pa inite k ap resevwa (valè HTG)"],
-["Nhập theo nguồn / lý do (giá trị HTG)", "Receipts by source / reason (HTG value)", "Antre pa sous / rezon (valè HTG)"],
+["Xuất theo đơn vị nhận (giá trị USD)", "Issues by receiving unit (HTG value)", "Sòti pa inite k ap resevwa (valè HTG)"],
+["Nhập theo nguồn / lý do (giá trị USD)", "Receipts by source / reason (HTG value)", "Antre pa sous / rezon (valè HTG)"],
 ["Xu hướng các tháng", "Monthly trend", "Tandans pa mwa"],
 ["Nhập – xuất – tồn theo mặt hàng", "In – out – balance by item", "Antre – sòti – stòk pa atik"],
 ["Có nhập / xuất trong kỳ", "With receipts / issues in period", "Ki gen antre / sòti nan peryòd la"],
@@ -1163,19 +1201,19 @@ const I18N=[
 ["Chênh lệch", "Gap", "Diferans"],
 ["Xuất TB/ngày", "Avg out/day", "Mwayèn sòti/jou"],
 ["Đủ bán (ngày)", "Days of cover", "Jou kouvèti"],
-["Giá trị xuất (HTG)", "Issue value (HTG)", "Valè sòti (HTG)"],
+["Giá trị xuất (USD)", "Issue value (USD)", "Valè sòti (USD)"],
 ["Nhận nhiều nhất", "Top receiver", "Pi gwo resevwa"],
 ["Tồn đầu = tồn Kho công ty trong báo cáo tồn kho tháng trước; nếu chưa có thì", "Opening = company warehouse stock in last month's stock report; if missing it is", "Stòk kòmansman = stòk depo konpayi nan rapò mwa pase; si pa genyen li"],
 ["suy ra", "derived", "dedui"],
 ["= tồn cuối − nhập + xuất. Tồn cuối = báo cáo tồn kho tháng này; nếu chưa có thì", "= closing − in + out. Closing = this month's stock report; if missing it is", "= final − antre + sòti. Stòk final = rapò stòk mwa sa a; si pa genyen li"],
 ["ước tính", "estimated", "estime"],
 ["= tồn đầu + nhập − xuất. Chênh lệch = tồn đầu + nhập − xuất − tồn cuối (chỉ tính khi có cả hai báo cáo tồn kho), khác 0 là cần đối chiếu. Số chữ nghiêng là số suy ra / ước tính.", "= opening + in − out. Gap = opening + in − out − closing (only when both stock reports exist); non-zero needs reconciliation. Italic numbers are derived / estimated.", "= kòmansman + antre − sòti. Diferans = kòmansman + antre − sòti − final (sèlman lè de rapò stòk yo la); si li pa 0 fòk verifye. Chif an italik yo dedui / estime."],
-["Giá trị nhập (HTG)", "Receipt value (HTG)", "Valè antre (HTG)"],
-["Giá trị xuất (HTG)", "Issue value (HTG)", "Valè sòti (HTG)"],
+["Giá trị nhập (USD)", "Receipt value (USD)", "Valè antre (USD)"],
+["Giá trị xuất (USD)", "Issue value (USD)", "Valè sòti (USD)"],
 ["phiếu nhập", "receipt notes", "nòt antre"],
 ["phiếu xuất", "issue notes", "nòt sòti"],
 ["Mặt hàng có biến động", "Items with movement", "Atik ki gen mouvman"],
-["Giá trị tồn cuối (HTG)", "Closing value (HTG)", "Valè stòk final (HTG)"],
+["Giá trị tồn cuối (USD)", "Closing value (USD)", "Valè stòk final (USD)"],
 ["Mặt hàng sắp hết", "Items running low", "Atik prèske fini"],
 ["đủ bán < 30 ngày", "< 30 days cover", "< 30 jou kouvèti"],
 ["theo báo cáo tồn kho", "per stock report", "dapre rapò stòk"],
@@ -1217,7 +1255,7 @@ const I18N=[
 
 ["GD treo", "Pending", "An atant"],
 ["Lâu nhất", "Oldest", "Pi ansyen"],
-["Giá trị tồn (HTG)", "Stock value (HTG)", "Valè stòk (HTG)"],
+["Giá trị tồn (USD)", "Stock value (USD)", "Valè stòk (USD)"],
 
 ["Tổng quan", "Overview", "Apèsi"],
 ["Giao dịch kho", "Stock transactions", "Tranzaksyon depo"],
@@ -1230,7 +1268,7 @@ const I18N=[
 ["Cần xử lý gấp", "Urgent", "Ijan"],
 ["Theo dõi", "Monitor", "Swiv"],
 ["Đạt", "OK", "Bon"],
-["Giá trị tồn kho (HTG)", "Stock value (HTG)", "Valè stòk (HTG)"],
+["Giá trị tồn kho (USD)", "Stock value (USD)", "Valè stòk (USD)"],
 ["Giao dịch xuất/nhập kho", "Stock export/import transactions", "Tranzaksyon sòti/antre depo"],
 ["SL hàng tồn quá 6 tháng", "Qty unsold over 6 months", "Kantite pa vann plis pase 6 mwa"],
 ["Giao dịch treo lâu nhất", "Longest pending transaction", "Tranzaksyon ki pi lontan an atant"],
@@ -1296,11 +1334,11 @@ const I18N=[
 ["Nhập sớm nhất", "Earliest import", "Premye antre"],
 ["Nhập gần nhất", "Latest import", "Dènye antre"],
 ["Tuổi lâu nhất", "Oldest age", "Laj ki pi ansyen"],
-["Giá trị ƯT (HTG)", "Est. value (HTG)", "Valè estime (HTG)"],
+["Giá trị ƯT (USD)", "Est. value (USD)", "Valè estime (USD)"],
 ["% tồn Kho công ty", "% of company stock", "% stòk konpayi"],
 ["Tổng SL tồn lâu", "Total aged qty", "Total kantite ansyen"],
 ["Mặt hàng", "Items", "Atik"],
-["Giá trị ước tính (HTG)", "Estimated value (HTG)", "Valè estime (HTG)"],
+["Giá trị ước tính (USD)", "Estimated value (USD)", "Valè estime (USD)"],
 ["SL tồn trên 2 năm", "Qty older than 2 years", "Kantite plis pase 2 an"],
 ["SL hàng hỏng (Damage)", "Damaged qty", "Kantite domaje"],
 ["hàng tồn quá 6 tháng chưa bán (Kho công ty)", "goods unsold over 6 months (company warehouse)", "machandiz pa vann plis pase 6 mwa (depo konpayi)"],
@@ -1344,8 +1382,8 @@ const I18N=[
 ["Tồn kho", "Stock", "Stòk"],
 ["Chưa có dữ liệu tồn kho cho tháng này. Admin nạp file", "No stock data for this month. Admin loads the file", "Pa gen done stòk pou mwa sa a. Admin chaje fichye"],
 ["để xem.", "to view.", "pou wè."],
-["Giá trị tồn theo kho (HTG)", "Stock value by warehouse (HTG)", "Valè stòk pa depo (HTG)"],
-["Giá trị = Tổng (Total) × Đơn giá trên báo cáo. Mặt hàng đơn giá 0 không tính giá trị.", "Value = Total × unit price in the report. Items priced 0 are not valued.", "Valè = Total × pri inite nan rapò a. Atik ki gen pri 0 pa gen valè."],
+["Giá trị tồn theo kho (USD)", "Stock value by warehouse (USD)", "Valè stòk pa depo (USD)"],
+["Thành tiền (USD) = Tổng (Total) × Đơn giá trên báo cáo ÷ tỷ giá (mặc định 1 USD = 132 HTG, đổi trong tab Báo cáo hoặc Cài đặt). Mặt hàng đơn giá 0 không tính thành tiền.", "Value = Total × unit price in the report. Items priced 0 are not valued.", "Valè = Total × pri inite nan rapò a. Atik ki gen pri 0 pa gen valè."],
 ["Theo loại hàng", "By goods type", "Pa kalite machandiz"],
 ["Chi tiết tồn kho", "Stock details", "Detay stòk"],
 ["Tìm tên hàng, kho…", "Search item, warehouse…", "Chèche machandiz, depo…"],
@@ -1360,7 +1398,7 @@ const I18N=[
 ["Khả dụng", "Available", "Disponib"],
 ["Cấp dưới", "Under", "Anba"],
 ["Tổng", "Total", "Total"],
-["Giá trị (HTG)", "Value (HTG)", "Valè (HTG)"],
+["Giá trị (USD)", "Value (USD)", "Valè (USD)"],
 ["Treo chờ xuất", "Pending out", "An atant pou sòti"],
 ["Treo chờ nhận", "Pending in", "An atant pou antre"],
 ["± tháng trước", "± last month", "± mwa pase"],
@@ -1368,7 +1406,7 @@ const I18N=[
 ["Ngày báo cáo", "Report date", "Dat rapò"],
 ["Dòng hàng có tồn", "Stock lines", "Liy stòk"],
 ["Kho có hàng", "Warehouses with stock", "Depo ki gen stòk"],
-["Giá trị tồn ước tính (HTG)", "Estimated stock value (HTG)", "Valè estime stòk (HTG)"],
+["Giá trị tồn ước tính (USD)", "Estimated stock value (USD)", "Valè estime stòk (USD)"],
 ["Mặt hàng đang có giao dịch treo", "Items with pending transactions", "Atik ki gen tranzaksyon an atant"],
 ["Dòng Tổng khác Khả dụng", "Lines where Total ≠ Available", "Liy kote Total ≠ Disponib"],
 ["dòng thay đổi số lượng", "lines changed quantity", "liy ki chanje kantite"],
