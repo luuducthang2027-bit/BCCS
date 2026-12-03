@@ -283,6 +283,7 @@ input,select{min-height:36px;padding:6px 9px;font-size:14px;border-radius:8px}
   <label class="drop big adm" id="drop">⬆ Kéo thả file <b>giao_dich_treo</b> / <b>stock_model_detail</b> / <b>Stock_report_trans_detail</b> / <b>Unsold_Inventory</b> vào đây hoặc<br>
     <input type="file" id="file" multiple accept=".xls,.xlsx" style="width:auto;min-height:0;border:0;padding:8px 0;font-size:13px;margin:auto"></label>
   <section class="kpis" id="impSlots" style="margin-top:14px"></section>
+  <section class="panel" style="margin-top:14px"><h2>Kết quả nhập gần đây</h2><div id="impLog"><p class="note">Chưa nhập file nào trong lần mở này.</p></div><p class="note" style="margin-top:8px">Có thể nạp file của nhiều tháng cùng lúc, hoặc một file trải nhiều tháng: giao dịch kho được tách theo ngày từng dòng; giao dịch treo được tách theo tháng (tháng cuối là số liệu gốc, các tháng trước là số liệu suy ra – đánh dấu *); tồn kho và tồn lâu là ảnh chụp theo ngày báo cáo nên mỗi file là 1 tháng, cùng tháng thì giữ báo cáo ngày muộn hơn.</p></section>
   <section class="panel" style="margin-top:14px"><h2>Dữ liệu đã có theo tháng</h2><div class="scroll"><table class="cov" id="impCov"><thead><tr><th>Tháng</th><th>Giao dịch treo</th><th>Tồn kho</th><th>Giao dịch kho</th><th>Tồn lâu</th></tr></thead><tbody></tbody></table></div></section>
 </div></main>
 <main class="band" id="vSet" hidden><div class="wrap">
@@ -410,7 +411,7 @@ function prep(){
   $('#mon').innerHTML=allMonths().reverse().map(k=>`<option value="${k}">${mlabel(k)}</option>`).join('');$('#mon').value=MON;
   const p=(DATA.meta.period||'').replace('From date:','Từ').replace('To date:','đến');
   $('#period').textContent=`${p} · Báo cáo: ${DATA.meta.file||'giao_dich_treo.xls'} · Tính ngày treo đến ${dd(ref)}`;
-  $('#title').textContent='Giao dịch treo & tồn kho – '+mlabel(MON);
+  $('#title').textContent='Giao dịch treo & tồn kho – '+mlabel(MON);if(DATA.meta.derived)$('#period').textContent+=` · * Số liệu suy ra từ file ngày ${DATA.meta.asof}: giao dịch xuất đến cuối tháng và vẫn còn treo ở ngày đó`;
 }
 const branches=()=>{const m={};TX.forEach(t=>(m[t.b]??=[]).push(t));return Object.entries(m).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]))};
 
@@ -489,11 +490,11 @@ async function apiSend(p,t){const body=JSON.stringify({action:'wa',to:p,text:t,k
 /* ---------- Google Sheet ---------- */
 const sync=s=>{$('#sync').textContent=s?'☁ '+s:''};
 function rowsOf(k){const D=HIST[k],e=endOf(D),rf=e&&e<today?e:today,sv=(D.meta.saved||'').replace('T',' ').slice(0,16);
-  return mapTx(D,rf).flatMap(t=>(t.items.length?t.items:[['','','']]).map(x=>[k,t.b,t.code,t.d,t.days,t.ex,t.im,t.raw,t.st.vi,t.st.who==='ex'?t.ex:t.im,t.reason,t.note,t.qty,x[0],x[1],x[2],t.g||'',D.meta.period||'',D.meta.file||'',sv]))}
+  return mapTx(D,rf).flatMap(t=>(t.items.length?t.items:[['','','']]).map(x=>[k,t.b,t.code,t.d,t.days,t.ex,t.im,t.raw,t.st.vi,t.st.who==='ex'?t.ex:t.im,t.reason,t.note,t.qty,x[0],x[1],x[2],t.g||'',(D.meta.period||'')+(D.meta.derived?' | derived asof '+D.meta.asof:''),D.meta.file||'',sv]))}
 async function gsPost(o){if(!CT._gs)return false;await fetch(CT._gs,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...o,key:ADM||''})});return true}
 async function gsSaveMonth(k){try{if(await gsPost({action:'save',month:k,rows:rowsOf(k)})){sync(`Đã lưu ${mlabel(k)} lên Google Sheet lúc ${new Date().toLocaleTimeString('vi-VN')}`);return true}}catch(e){sync('Lỗi lưu Google Sheet: '+e.message)}return false}
 async function gsPull(silent){if(!CT._gs){silent||toast('Chưa có URL Google Sheet');return}
-  try{sync('Đang tải từ Google Sheet…');const r=await fetch(CT._gs);const o=await r.json();const h=o.hist||{};let n=0;for(const k in h)if(h[k].tx?.length){HIST[k]=h[k];n++}const sk=o.stock||{};for(const k in sk)if(sk[k].rows?.length){STK[k]=sk[k];if(!h[k])n++}store.set('stk',STK);const tg=o.trans||{};for(const k in tg)if(tg[k].rows?.length)GDX[k]=tg[k];store.set('gdx',GDX);const ag=o.aged||{};for(const k in ag)if(ag[k].rows?.length)AGD[k]=ag[k];store.set('agd',AGD);
+  try{sync('Đang tải từ Google Sheet…');const r=await fetch(CT._gs);const o=await r.json();const h=o.hist||{};let n=0;for(const k in h)if(h[k].tx?.length){const m=String(h[k].meta.period).match(/\| derived asof (\S+)/);if(m){h[k].meta.derived=true;h[k].meta.asof=m[1];h[k].meta.period=h[k].meta.period.replace(/\s*\| derived asof \S+/,'')}HIST[k]=h[k];n++}const sk=o.stock||{};for(const k in sk)if(sk[k].rows?.length){STK[k]=sk[k];if(!h[k])n++}store.set('stk',STK);const tg=o.trans||{};for(const k in tg)if(tg[k].rows?.length)GDX[k]=tg[k];store.set('gdx',GDX);const ag=o.aged||{};for(const k in ag)if(ag[k].rows?.length)AGD[k]=ag[k];store.set('agd',AGD);
     store.set('hist',HIST);if(!HIST[MON]&&!STK[MON])MON=allMonths().pop();setMon(MON);sync(`Đã đồng bộ ${n} tháng từ Google Sheet lúc ${new Date().toLocaleTimeString('vi-VN')}`)}
   catch(e){sync('Không tải được từ Google Sheet ('+e.message+') – đang dùng dữ liệu trên máy')}}
 
@@ -540,8 +541,7 @@ function parse(rows,name){const meta={file:name,period:''};const tx=[];let g=nul
   if(!tx.length)throw Error('Không tìm thấy dòng giao dịch (cần dòng tiêu đề "No.")');return{meta,tx}}
 const fd=v=>v instanceof Date?dd(v):String(v||'');
 function load(f){if(!ADM)return toast('Chỉ admin mới nạp file, gửi WhatsApp và chỉnh danh bạ / Google Sheet.');return new Promise(RES=>{const r=new FileReader();r.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];
-  const AO=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});if(isStock(AO)){loadStock(AO,f.name);return}if(isTrans(AO)){loadTrans(AO,f.name);return}if(isAged(AO)){loadAged(AO,f.name);return}const D=parse(AO,f.name);D.meta.saved=new Date().toISOString();const k=mkey(D),had=!!HIST[k];
-  HIST[k]=D;saveHist();MON=k;store.set('mon',MON);DATA=D;open.clear();prep();render();toast(`${had?'Đã cập nhật':'Đã lưu'} ${mlabel(k)}: ${D.tx.length} giao dịch`);gsSaveMonth(k)}catch(err){FAIL.push(f.name+': '+err.message);toast('Lỗi đọc file: '+err.message)}finally{RES()}};r.readAsArrayBuffer(f)})}
+  const AO=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});if(isStock(AO)){loadStock(AO,f.name);return}if(isTrans(AO)){loadTrans(AO,f.name);return}if(isAged(AO)){loadAged(AO,f.name);return}loadPend(AO,f.name)}catch(err){FAIL.push(f.name+': '+err.message);ilog(0,f.name+': lỗi – '+err.message);toast('Lỗi đọc file: '+err.message)}finally{RES()}};r.readAsArrayBuffer(f)})}
 let FAIL=[];
 async function loadMany(fs){fs=[...fs].filter(f=>/\.xlsx?$/i.test(f.name));if(!fs.length||!ADM)return fs.length?load(fs[0]):0;FAIL=[];for(const f of fs){toast('Đang đọc '+f.name+'…');await load(f)}
   if(fs.length>1)setTimeout(()=>toast(FAIL.length?`Đã nạp ${fs.length-FAIL.length}/${fs.length} file · lỗi: ${FAIL[0]}`:`Đã nạp xong ${fs.length} file`),2300)}
@@ -607,8 +607,32 @@ function parseStock(a,name){let date='',hdr=false,wh=null;const rows=[];
     else if((typeof x==='number'||/^\d+$/.test(String(x).trim()))&&wh&&(+v[5]||+v[6]||+v[7]))rows.push([wh[0],wh[1],String(v[1]),String(v[2]),String(v[3]),+v[5]||0,+v[6]||0,+v[7]||0,+v[8]||0])}
   if(!rows.length)throw Error('Không tìm thấy dòng tồn kho (cần dòng tiêu đề "Goods type")');
   return{meta:{date:date||dd(today),file:name,saved:new Date().toISOString()},rows}}
-function loadStock(a,name){const D=parseStock(a,name);const e=pd(D.meta.date)||today;const k=e.getFullYear()+'-'+String(e.getMonth()+1).padStart(2,'0'),had=!!STK[k];
-  STK[k]=D;store.set('stk',STK);MON=k;store.set('mon',k);setMon(k);toast(`${had?'Đã cập nhật':'Đã lưu'} tồn kho ${mlabel(k)}: ${D.rows.length} dòng`);gsSaveStock(k)}
+/* ---------- Nạp nhiều tháng ---------- */
+const mk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const mEnd=k=>new Date(+k.slice(0,4),+k.slice(5),0);
+const mRange=(a,b)=>{const r=[];let d=new Date(a.getFullYear(),a.getMonth(),1);while(d<=b&&r.length<60){r.push(mk(d));d=new Date(d.getFullYear(),d.getMonth()+1,1)}return r};
+let ILOG=[];const ilog=(ok,s)=>{ILOG.unshift([ok,s,new Date()]);ILOG=ILOG.slice(0,40);try{impLog()}catch(e){}};
+const span=ks=>ks.length>1?`${mlabel(ks[0])} → ${mlabel(ks[ks.length-1])} (${ks.length} tháng)`:mlabel(ks[0]);
+function goMon(ks){if(!ks.length)return;const k=ks.slice().sort().pop();MON=k;store.set('mon',k);setMon(k)}
+/* Giao dịch treo: file nhiều tháng → mỗi tháng = giao dịch xuất đến cuối tháng đó và vẫn còn treo ở ngày báo cáo (số liệu suy ra) */
+function loadPend(AO,name){const D=parse(AO,name),now=new Date().toISOString();const m=String(D.meta.period).match(/From date:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);
+  const from=m?pd(m[1]):null,to=endOf(D)||today,asof=dd(to);D.meta.saved=now;D.meta.asof=asof;
+  const ks=from?mRange(from,to):[mk(to)],put=[],skip=[];
+  ks.forEach(k=>{let X;if(k===mk(to))X=D;else{const e=mEnd(k),tx=D.tx.filter(t=>{const d=pd(t.d);return d&&d<=e});if(!tx.length)return;X={meta:{period:`From date: ${dd(from)} To date: ${dd(e)}`,file:name,saved:now,derived:true,asof},tx}}
+    const o=HIST[k];if(o&&((X.meta.derived&&!o.meta.derived)||((!!X.meta.derived===!!o.meta.derived)&&pd(o.meta.asof||'')>pd(asof)))){skip.push(k);return}
+    HIST[k]=X;put.push(k)});
+  saveHist();put.forEach(k=>gsSaveMonth(k));
+  if(put.length)ilog(1,`Giao dịch treo – ${name}: ${span(put)}${put.length>1?' · các tháng trước là số liệu suy ra (giao dịch còn treo đến ngày '+asof+')':''}`);
+  if(skip.length)ilog(0,`Giao dịch treo – ${name}: bỏ qua ${skip.map(mlabel).join(', ')} vì đã có số liệu mới hơn / số liệu gốc`);
+  goMon(put);toast(put.length?`Giao dịch treo: ${span(put)}`:'Không có tháng nào được cập nhật')}
+/* Tồn kho, tồn lâu: ảnh chụp theo ngày báo cáo → 1 tháng/file; cùng tháng giữ báo cáo ngày muộn hơn */
+function putSnap(S,k,D,key){const o=S[k];if(o&&pd(o.meta.date)>pd(D.meta.date))return false;S[k]=D;store.set(key,S);return true}
+function loadStock(a,name){const D=parseStock(a,name);const k=mk(pd(D.meta.date)||today);
+  if(!putSnap(STK,k,D,'stk')){ilog(0,`Tồn kho – ${name}: bỏ qua, ${mlabel(k)} đã có báo cáo ngày ${STK[k].meta.date} mới hơn`);return}
+  ilog(1,`Tồn kho – ${name}: ${mlabel(k)} (ngày ${D.meta.date}), ${D.rows.length} dòng`);goMon([k]);toast(`Tồn kho ${mlabel(k)}: ${D.rows.length} dòng`);gsSaveStock(k)}
+function loadAged(a,name){const D=parseAged(a,name);const k=mk(pd(D.meta.date)||today);
+  if(!putSnap(AGD,k,D,'agd')){ilog(0,`Tồn lâu – ${name}: bỏ qua, ${mlabel(k)} đã có báo cáo ngày ${AGD[k].meta.date} mới hơn`);return}
+  ilog(1,`Tồn lâu – ${name}: ${mlabel(k)} (ngày ${D.meta.date}), ${D.rows.length} lô, ${fmt(D.rows.reduce((s,r)=>s+r[5],0))} SL`);goMon([k]);toast(`Tồn lâu ${mlabel(k)}: ${D.rows.length} lô`);gsSaveAged(k)}
 function stkRowsOf(k){const D=STK[k],sv=(D.meta.saved||'').replace('T',' ').slice(0,16);
   return D.rows.map(r=>[k,r[0],r[1],whBr(r[0]),r[2],r[3],r[4],r[5],r[6],r[7],r[8],Math.round(r[7]*r[8]*100)/100,D.meta.date,D.meta.file,sv])}
 async function gsSaveStock(k){try{if(await gsPost({action:'saveStock',month:k,rows:stkRowsOf(k)}))sync(`Đã lưu tồn kho ${mlabel(k)} lên Google Sheet lúc ${new Date().toLocaleTimeString('vi-VN')}`)}catch(e){sync('Lỗi lưu Google Sheet: '+e.message)}}
@@ -733,9 +757,10 @@ function ovRender(){const late=TX.filter(t=>t.days>7),sv=SK.reduce((s,r)=>s+r.va
   $('#ovAl').innerHTML=A.join('')||'<p class="note">Không có cảnh báo.</p>'}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();setTab(a.dataset.go)});
 /* ---------- Nhập dữ liệu ---------- */
-const SLOTS=[['Giao dịch treo','giao_dich_treo…xls',k=>HIST[k]&&{f:HIST[k].meta.file,n:HIST[k].tx.length+' giao dịch',s:HIST[k].meta.saved}],['Tồn kho','stock_model_detail_report…xls',k=>STK[k]&&{f:STK[k].meta.file,n:STK[k].rows.length+' dòng',s:STK[k].meta.saved}],['Giao dịch kho','Stock_report_trans_detail…xls',k=>GDX[k]&&{f:GDX[k].meta.file,n:GDX[k].rows.length+' dòng · '+GDX[k].meta.from+'–'+GDX[k].meta.to,s:GDX[k].meta.saved}],['Tồn lâu','Report_Unsold_Inventory_Detail…xls',k=>AGD[k]&&{f:AGD[k].meta.file,n:AGD[k].rows.length+' lô',s:AGD[k].meta.saved}]];
+const SLOTS=[['Giao dịch treo','giao_dich_treo…xls',k=>HIST[k]&&{f:HIST[k].meta.file,n:HIST[k].tx.length+' giao dịch'+(HIST[k].meta.derived?' (suy ra, tính đến '+HIST[k].meta.asof+')':''),s:HIST[k].meta.saved}],['Tồn kho','stock_model_detail_report…xls',k=>STK[k]&&{f:STK[k].meta.file,n:STK[k].rows.length+' dòng',s:STK[k].meta.saved}],['Giao dịch kho','Stock_report_trans_detail…xls',k=>GDX[k]&&{f:GDX[k].meta.file,n:GDX[k].rows.length+' dòng · '+GDX[k].meta.from+'–'+GDX[k].meta.to,s:GDX[k].meta.saved}],['Tồn lâu','Report_Unsold_Inventory_Detail…xls',k=>AGD[k]&&{f:AGD[k].meta.file,n:AGD[k].rows.length+' lô',s:AGD[k].meta.saved}]];
 function impRender(){$('#impSlots').innerHTML=SLOTS.map(([n,f,g])=>{const o=g(MON);return`<div class="slot"><b>${n}</b><span class="note mono" style="font-family:inherit">${esc(f)}</span>${o?`<span class="ok">✓ Đã có – ${esc(o.n)}</span><span class="note">${esc(o.f)}</span><span class="note">${o.s?esc(new Date(o.s).toLocaleString('vi-VN')):''}</span>`:`<span class="no">Chưa nạp cho ${mlabel(MON).toLowerCase()}</span>`}</div>`}).join('');
-  $('#impCov tbody').innerHTML=allMonths().reverse().map(k=>`<tr><td><a href="#" data-hv2="${k}"><b>${mlabel(k)}</b></a></td>${SLOTS.map(([,,g])=>`<td>${g(k)?'<span style="color:var(--wa);font-weight:700">✓</span>':'<span class="note">—</span>'}</td>`).join('')}</tr>`).join('')}
+  $('#impCov tbody').innerHTML=allMonths().reverse().map(k=>`<tr><td><a href="#" data-hv2="${k}"><b>${mlabel(k)}</b></a></td>${SLOTS.map(([,,g],i)=>`<td>${g(k)?`<span style="color:var(--wa);font-weight:700">✓${i===0&&HIST[k]?.meta.derived?'*':''}</span>`:'<span class="note">—</span>'}</td>`).join('')}</tr>`).join('');impLog()}
+function impLog(){const e=$('#impLog');if(!e||!ILOG.length)return;e.innerHTML=ILOG.map(([ok,s,d])=>`<div class="alert"><i style="background:${ok?'var(--wa)':'var(--s2)'}"></i><div>${esc(s)} <span class="note">${d.toLocaleTimeString('vi-VN')}</span></div></div>`).join('')}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-hv2]');if(!a)return;e.preventDefault();setMon(a.dataset.hv2);impRender()});
 
 /* ---------- Báo cáo ---------- */
@@ -895,12 +920,14 @@ function parseTrans(a,name){const meta={from:'',to:'',file:name,saved:new Date()
     if(typeof x==='number'||/^\d+$/.test(String(x).trim()))rows.push([g,String(v[1]),String(v[2]),+v[3]||0,+v[4]||0,String(v[5]),fd(v[6]),String(v[7]),String(v[8])]);
     else if(typeof x==='string'&&x.trim()&&x.trim()!=='Total'&&!v[1])g=x.trim()}
   if(!hdr)throw Error('Không tìm thấy dòng tiêu đề "Quantity stock out"');return{meta,rows}}
-function loadTrans(a,name){const D=parseTrans(a,name);const e=pd(D.meta.to)||today,k=e.getFullYear()+'-'+String(e.getMonth()+1).padStart(2,'0');
-  const old=GDX[k];let add=D.rows.length;
-  if(old){const key=r=>r[5]+'|'+r[0]+'|'+r[2];const m=new Map(old.rows.map(r=>[key(r),r]));const n0=m.size;D.rows.forEach(r=>m.set(key(r),r));add=m.size-n0;
-    const f=[old.meta.from,D.meta.from].map(pd).filter(Boolean).sort((x,y)=>x-y)[0],to=[old.meta.to,D.meta.to].map(pd).filter(Boolean).sort((x,y)=>y-x)[0];
-    D.rows=[...m.values()];D.meta.from=f?dd(f):D.meta.from;D.meta.to=to?dd(to):D.meta.to;D.meta.file=old.meta.file===name?name:old.meta.file+' + '+name}
-  GDX[k]=D;store.set('gdx',GDX);MON=k;store.set('mon',k);setMon(k);toast(`Đã lưu giao dịch kho ${mlabel(k)}: thêm ${add} dòng, tổng ${D.rows.length}`);gsSaveTrans(k);0}
+function loadTrans(a,name){const D=parseTrans(a,name),to=pd(D.meta.to)||today,G={};
+  D.rows.forEach(r=>{const k=mk(pd(r[6])||to);(G[k]??=[]).push(r)});const key=r=>r[5]+'|'+r[0]+'|'+r[2],put=[];let addT=0;
+  for(const k of Object.keys(G).sort()){const rows=G[k],ds=rows.map(r=>pd(r[6])).filter(Boolean).sort((x,y)=>x-y),old=GDX[k];
+    const m=new Map((old?.rows||[]).map(r=>[key(r),r])),n0=m.size;rows.forEach(r=>m.set(key(r),r));addT+=m.size-n0;
+    const f=[old?.meta.from,ds.length?dd(ds[0]):D.meta.from].map(x=>pd(x||'')).filter(Boolean).sort((x,y)=>x-y)[0],e=[old?.meta.to,ds.length?dd(ds[ds.length-1]):D.meta.to].map(x=>pd(x||'')).filter(Boolean).sort((x,y)=>y-x)[0];
+    GDX[k]={meta:{from:f?dd(f):'',to:e?dd(e):'',file:old&&old.meta.file!==name&&!String(old.meta.file).includes(name)?old.meta.file+' + '+name:name,saved:new Date().toISOString()},rows:[...m.values()]};put.push(k)}
+  if(!put.length){const k=mk(to);GDX[k]??={meta:{from:D.meta.from,to:D.meta.to,file:name,saved:new Date().toISOString()},rows:[]};put.push(k)}
+  store.set('gdx',GDX);put.forEach(k=>gsSaveTrans(k));ilog(1,`Giao dịch kho – ${name}: ${span(put)}, thêm ${addT} dòng mới`);goMon(put);toast(`Giao dịch kho: ${span(put)}, thêm ${addT} dòng`)}
 function gxRowsOf(k){const D=GDX[k],sv=(D.meta.saved||'').replace('T',' ').slice(0,16);return D.rows.map(r=>[k,...r,D.meta.from+'|'+D.meta.to,D.meta.file,sv])}
 async function gsSaveTrans(k){try{if(await gsPost({action:'saveTrans',month:k,rows:gxRowsOf(k)}))sync(`Đã lưu giao dịch kho ${mlabel(k)} lên Google Sheet lúc ${new Date().toLocaleTimeString('vi-VN')}`)}catch(e){sync('Lỗi lưu Google Sheet: '+e.message)}}
 const pkey=s=>{const d=pd(s);return d?d.getTime():0};
@@ -937,6 +964,16 @@ const TAB0=store.get('tab','ov');setTab(TAB0);
 
 /* ---------- i18n ---------- */
 const I18N=[
+["Kết quả nhập gần đây", "Recent import results", "Rezilta enpòtasyon"],
+["Chưa nhập file nào trong lần mở này.", "No files imported in this session.", "Pa gen fichye enpòte nan sesyon sa a."],
+["Có thể nạp file của nhiều tháng cùng lúc, hoặc một file trải nhiều tháng: giao dịch kho được tách theo ngày từng dòng; giao dịch treo được tách theo tháng (tháng cuối là số liệu gốc, các tháng trước là số liệu suy ra – đánh dấu *); tồn kho và tồn lâu là ảnh chụp theo ngày báo cáo nên mỗi file là 1 tháng, cùng tháng thì giữ báo cáo ngày muộn hơn.", "You can load files for several months at once, or one file spanning several months: stock transactions are split by each row's date; pending transactions are split by month (the last month is original data, earlier months are derived – marked *); stock and aged stock are snapshots by report date, so each file is one month, and for the same month the later report is kept.", "Ou ka chaje fichye plizyè mwa ansanm, oswa yon fichye ki kouvri plizyè mwa: tranzaksyon depo yo separe selon dat chak liy; tranzaksyon an atant yo separe pa mwa (dènye mwa a se done orijinal, mwa anvan yo se done dedui – make *); stòk ak stòk ansyen se foto selon dat rapò a, kidonk chak fichye se 1 mwa, epi pou menm mwa a nou kenbe rapò ki pi resan an."],
+["* Số liệu suy ra từ file ngày", "* Derived from the file dated", "* Done dedui nan fichye dat"],
+[": giao dịch xuất đến cuối tháng và vẫn còn treo ở ngày đó", ": transactions exported by month-end and still pending on that date", ": tranzaksyon ki soti anvan fen mwa a epi toujou an atant jou sa a"],
+["suy ra, tính đến", "derived, as of", "dedui, jiska"],
+["Giao dịch treo:", "Pending transactions:", "Tranzaksyon an atant:"],
+["Giao dịch kho:", "Stock transactions:", "Tranzaksyon depo:"],
+["Không có tháng nào được cập nhật", "No month was updated", "Pa gen mwa ki mete ajou"],
+
 ["Báo cáo tổng hợp", "Summary report", "Rapò rezime"],
 ["Gửi từng chi nhánh", "Per-branch notices", "Avi pou chak branch"],
 ["Hạn xử lý (ngày)", "Deadline (days)", "Dèlè (jou)"],
