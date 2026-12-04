@@ -94,7 +94,7 @@ td.neg{color:var(--s3);font-weight:600}td.pos{color:var(--wa);font-weight:600}tr
 #rpBrList .bi{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px;border-radius:8px;cursor:pointer;border:1px solid transparent}#rpBrList .bi:hover{background:var(--soft)}#rpBrList .bi.on{border-color:var(--acc);background:var(--soft)}
 .rep .chart{margin:8px 0 14px;break-inside:avoid}.rep .chart svg{max-width:100%;height:auto;display:block}.rep .ch2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;align-items:center}@media(max-width:700px){.rep .ch2{grid-template-columns:1fr}}
 .rep{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rep [contenteditable]:hover{outline:1px dashed #e8590c;outline-offset:2px}.rep.editing{outline:2px dashed #e8590c;outline-offset:8px;background:#fffdf9}
-.rep .pb{page-break-before:always;break-before:page;border-top:2px dashed #c9d0dc;margin-top:28px}
+.rep section.land{overflow-x:auto}.rep .pb{page-break-before:always;break-before:page;border-top:2px dashed #c9d0dc;margin-top:28px}
 @media print{#repAll,#repAll *{visibility:visible}#repAll{position:absolute;left:0;top:0;box-shadow:none;padding:0;max-width:none}#repAll:not([hidden])~*{display:none}}
 .rep [contenteditable]:focus{outline:2px dashed #1f3a68}
 @media print{@page{size:A4;margin:0}body *{visibility:hidden}.rep,.rep *{visibility:visible}.rep{position:absolute;left:0;top:0;box-shadow:none;padding:14mm 17mm;max-width:none}}
@@ -869,7 +869,7 @@ const brTx=b=>TX.filter(t=>t.b===b||(b==='NC'&&/^NC_/.test(t.ex)));
 const brTitle=b=>b==='NC'?'Kho công ty (NC – Natcom S.A)':'Chi nhánh '+b+' – '+brName(b);
 function rpBrRender(){const bs=rpBranches();if(!RPB||!bs.includes(RPB))RPB=bs[0];
   $('#rpBrList').innerHTML=bs.map(b=>{const l=brTx(b),lt=l.filter(t=>t.days>7).length,c=CT[b]||{};return`<div class="bi ${b===RPB?'on':''}" data-rpb="${esc(b)}"><div><b>${esc(b)}</b> <span class="note">${esc(b==='NC'?'Kho công ty':brName(b))}</span><div class="note">${l.length} GD treo${lt?` · <span style="color:var(--s3)">${lt} quá 7 ngày</span>`:''}${phone(c.p)?' · ☎':''}</div></div>${phone(c.p)?`<button class="btn sm wa adm" data-s="${esc(b)}">WA</button>`:''}</div>`}).join('')||'<p class="note">Chưa có dữ liệu.</p>';
-  $('#rep').innerHTML=RPB?brDoc(RPB):''}
+  $('#rep').innerHTML=RPB?landWrap(brDoc(RPB)):''}
 function brDoc(b){return brDocL(b,RL())}
 const PAL=['#e8590c','#1f3a68','#2f9e44','#f59f00','#7048e8','#0c8599','#c2255c','#868e96','#5c940d','#a61e4d','#364fc7','#d9480f'];
 const sx=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -919,7 +919,7 @@ function respSummary(L){const N=n=>nl(n,L),dl=dd(rpDl()),late=TX.filter(t=>t.day
     R.push([DP('tc',L),tr3(L,'Phối hợp thẩm định giá trị, hạch toán thanh lý / huỷ; đối chiếu chênh lệch tồn kho (Tổng / Khả dụng).','Assist with valuation and disposal accounting; reconcile stock gaps (Total / Available).','Ede nan evalyasyon ak kontablite likidasyon; verifye diferans stòk (Total / Disponib).'),addD(90)])}
   R.push([DP('qlts',L),tr3(L,'Theo dõi, đôn đốc và tổng hợp báo cáo định kỳ hằng tháng.','Monitor, follow up and compile the monthly report.','Swiv, pouse epi prepare rapò chak mwa.'),tr3(L,'Hằng tháng','Monthly','Chak mwa')]);
   return respRows(L,R)}
-function apxHead(L,n,vi,en,ht){return`<div class="pb"></div><h3 style="margin-top:24px">${tr3(L,'PHỤ LỤC','APPENDIX','ANÈKS')} ${String(n).padStart(2,'0')}</h3><p style="text-align:center;margin:0 0 10px"><b>${tr3(L,vi,en,ht)} – ${mL(L)}</b></p>`}
+function apxHead(L,n,vi,en,ht){return`<div class="pb"></div><h3 class="apx" style="margin-top:24px">${tr3(L,'PHỤ LỤC','APPENDIX','ANÈKS')} ${String(n).padStart(2,'0')}</h3><p style="text-align:center;margin:0 0 10px"><b>${tr3(L,vi,en,ht)} – ${mL(L)}</b></p>`}
 function apxPend(L,l,n){const N=x=>nl(x,L);return apxHead(L,n,'Chi tiết giao dịch hàng hóa treo','Pending stock transactions – details','Detay tranzaksyon an atant')+tbl(L,[tr3(L,'STT','No.','No'),tr3(L,'Đơn vị','Unit','Inite'),tr3(L,'Mã giao dịch','Transaction','Tranzaksyon'),tr3(L,'Ngày xuất','Export date','Dat sòti'),tr3(L,'Số ngày','Days','Jou'),tr3(L,'Kho xuất → Kho nhận','From → To','Soti → Rive'),tr3(L,'Trạng thái','Status','Estati'),tr3(L,'Đơn vị xử lý','Responsible','Responsab'),tr3(L,'Hàng hóa (mã × SL)','Goods (code × qty)','Machandiz (kòd × kantite)')],
   l.map((t,i)=>`<tr${t.days>7?' style="color:#b0181f"':''}><td align="center">${i+1}</td><td>${esc(t.b)}</td><td>${esc(t.code)}</td><td>${esc(t.d)}</td><td align="right">${t.days}</td><td>${esc(t.ex)} → ${esc(t.im)}</td><td>${esc(t.st[L])}</td><td>${esc(t.st.who==='ex'?t.ex:t.im)}</td><td>${t.items.map(x=>esc(x[0])+' × '+N(x[2])).join('; ')}</td></tr>`))}
 function apxAged(L,items,n,unitQ){const N=x=>nl(x,L),ag=AGBL(L);return apxHead(L,n,'Chi tiết hàng tồn quá 6 tháng chưa bán','Goods unsold over 6 months – details','Detay machandiz pa vann plis pase 6 mwa')+tbl(L,[tr3(L,'STT','No.','No'),tr3(L,'Nhóm hàng','Group','Gwoup'),tr3(L,'Tên hàng','Item','Atik'),tr3(L,'Tình trạng','Condition','Eta'),...(unitQ?[tr3(L,'Tồn tại đơn vị','At your unit','Nan inite w')]:[]),tr3(L,'SL tồn lâu (Kho công ty)','Aged qty (company WH)','Kantite ansyen (depo konpayi)'),tr3(L,'Số lô','Lots','Lo'),tr3(L,'Ngày nhập kho','Stock-in date','Dat antre nan depo'),tr3(L,'Ngày nhập kho gần nhất','Latest stock-in date','Dènye dat antre'),tr3(L,'Tuổi','Age','Laj'),tr3(L,'Nhóm tuổi','Age group','Gwoup laj'),tr3(L,'Phòng ban phụ trách','Responsible dept.','Depatman responsab')],
@@ -1219,11 +1219,15 @@ function rpRender(){if($('#vRep').hidden)return;{const r=$('#rep');r.classList.r
   H(`<h4>VI. ${tr3(L,'TRÁCH NHIỆM CÁC PHÒNG BAN','DEPARTMENT RESPONSIBILITIES','RESPONSABLITE DEPATMAN YO')}</h4>`+respSummary(L));
   H(`<div class="sig"><div>${tr3(L,'PHÊ DUYỆT<br>KT. TỔNG GIÁM ĐỐC','APPROVED<br>FOR THE GENERAL DIRECTOR','APWOUVE<br>POU DIREKTÈ JENERAL')}</div><div>${tr3(L,'PHÒNG QUẢN LÝ TÀI SẢN','ASSET MANAGEMENT DEPARTMENT','DEPATMAN JESYON BYEN')}</div></div><div style="height:60px"></div>`);
   {let n=1;if(TX.length)H(apxPend(L,TX,n++));if(AGD[MON])H(apxAged(L,AGI,n++,null));const x=apxNxt(L,n);if(x){H(x);n++}}
-  $('#rep').innerHTML=O.join('')}
+  $('#rep').innerHTML=landWrap(O.join(''))}
 
 document.addEventListener('click',e=>{const m=e.target.closest('[data-rpm]'),b=e.target.closest('[data-rpb]');if(m){RPM=m.dataset.rpm;rpRender()}else if(b&&!e.target.closest('[data-s]')){RPB=b.dataset.rpb;rpBrRender()}});
 $('#rpDl').addEventListener('input',()=>rpRender());
-const allDocs=()=>rpBranches().map((b,i)=>`<div class="${i?'pb':''}">${brDoc(b)}</div>`).join('');
+const allDocs=()=>landWrap(rpBranches().map((b,i)=>(i?'<div class="pb"></div>':'')+brDoc(b)).join(''));
+function landWrap(h){const d=document.createElement('div');d.innerHTML=h;d.querySelectorAll('.pb').forEach(pb=>{const h3=pb.nextElementSibling;if(!h3||!h3.classList.contains('apx')||pb.parentElement.classList.contains('land'))return;const sec=document.createElement('section');sec.className='land';pb.before(sec);let n=pb;while(n){const nx=n.nextSibling;if(n!==pb&&n.nodeType===1&&n.classList.contains('pb'))break;sec.appendChild(n);n=nx}});return d.innerHTML}
+function runs(html){const d=document.createElement('div');d.innerHTML=html;return runsN(d)}
+function runsN(d){const R=[];[...d.childNodes].forEach(n=>{const l=n.nodeType===1&&n.tagName==='SECTION'&&n.classList.contains('land');if(!R.length||R[R.length-1].l!==l)R.push({l,n:[]});R[R.length-1].n.push(n)});
+  R.forEach((r,i)=>{const f=r.n.find(n=>n.nodeType===1||n.textContent.trim());if(i&&f&&f.nodeType===1){if(f.classList.contains('pb'))f.remove();else{const p=f.firstElementChild;if(p&&p.classList.contains('pb'))p.remove()}}});return R}
 $('#rpAllPrint').onclick=()=>printHTML(allDocs());
 $('#rpAllWord').onclick=()=>wordOut(allDocs(),`Thong_bao_chi_nhanh_${MON}.doc`);
 $('#rpNo').addEventListener('input',()=>rpRender());
@@ -1232,14 +1236,14 @@ $('#rpEdit').onclick=()=>{const r=$('#rep'),on=!r.classList.contains('editing');
 $('#rpPrint').onclick=()=>printHTML($('#rep').innerHTML);
 $('#rpCopy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([$('#rep').innerHTML],{type:'text/html'}),'text/plain':new Blob([$('#rep').innerText],{type:'text/plain'})})]);toast('Đã copy – dán vào Word / email')}catch(e){try{await navigator.clipboard.writeText($('#rep').innerText);toast('Đã copy nội dung')}catch(x){toast('Trình duyệt chặn copy')}}};
 /* ---------- In PDF không có tiêu đề/URL của trình duyệt; Word giữ định dạng ---------- */
-const PCSS=`@page{size:A4;margin:0}html,body{margin:0;padding:0;background:#fff}
+const PCSS=`@page{size:A4 portrait;margin:0}@page land{size:A4 landscape;margin:0}table.pw.land{page:land}table.pw{page:auto}html,body{margin:0;padding:0;background:#fff}
 .pw{width:100%;border-collapse:collapse;border:0}.pw>thead>tr>td,.pw>tfoot>tr>td{height:14mm;padding:0;border:0}.pw>tbody>tr>td{padding:0 17mm;border:0;vertical-align:top}
 .rep{position:static!important;box-shadow:none!important;max-width:none!important;padding:0!important;margin:0!important;border-radius:0!important;outline:0!important;background:#fff!important;visibility:visible!important}
 .rep *{visibility:visible!important}.rep .pb{border-top:0!important;margin-top:0!important;padding-top:0!important}.rep [contenteditable]:hover{outline:0!important}
-.rep table{page-break-inside:auto}.rep tr{page-break-inside:avoid;break-inside:avoid}.rep thead{display:table-header-group}.rep h3,.rep h4{page-break-after:avoid;break-after:avoid}`;
+.rep table{page-break-inside:auto}.rep section.land{overflow:visible!important}.rep tr{page-break-inside:avoid;break-inside:avoid}.rep thead{display:table-header-group}.rep h3,.rep h4{page-break-after:avoid;break-after:avoid}`;
 function printHTML(html){try{const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n').replace(/@media print\{[^@]*?\}\}/g,'');
   let f=document.getElementById('prFrame');if(f)f.remove();f=document.createElement('iframe');f.id='prFrame';f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';document.body.appendChild(f);
-  const d=f.contentDocument;d.open();d.write(`<!DOCTYPE html><html lang="${document.documentElement.lang}"><head><meta charset="utf-8"><title>&#8203;</title><style>${css}\n${PCSS}</style></head><body><table class="pw"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><article class="rep">${html.replace(/contenteditable="[^"]*"/g,'')}</article></td></tr></tbody></table></body></html>`);d.close();
+  const d=f.contentDocument;d.open();d.write(`<!DOCTYPE html><html lang="${document.documentElement.lang}"><head><meta charset="utf-8"><title>&#8203;</title><style>${css}\n${PCSS}</style></head><body>${runs(html.replace(/contenteditable="[^"]*"/g,'')).map(r=>`<table class="pw${r.l?' land':''}"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><article class="rep">${r.n.map(n=>n.nodeType===1?n.outerHTML:n.textContent).join('')}</article></td></tr></tbody></table>`).join('')}</body></html>`);d.close();
   setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast(trS('Không in được ở đây – dùng bản HTML offline'))}},350)}catch(e){toast(trS('Không in được ở đây – dùng bản HTML offline'))}}
 /* ---------- Word (.docx) giữ định dạng giống bản PDF ---------- */
 let DXP=null;
@@ -1256,7 +1260,7 @@ async function svgPng(svg){const vb=(svg.getAttribute('viewBox')||'').split(/[\s
 async function wordOut(body,name){try{toast(trS('Đang tạo file Word…'));const D=await loadDocx();
   const box=document.createElement('div');box.innerHTML=body.replace(/contenteditable="[^"]*"/g,'');box.style.cssText='position:fixed;left:-9999px;top:0;width:800px';document.body.appendChild(box);
   const IMG=new Map();for(const s of box.querySelectorAll('svg')){try{IMG.set(s,await svgPng(s))}catch(e){}}
-  const CW=9637,NAVY='1F3A68',BD={style:D.BorderStyle.SINGLE,size:4,color:'9AA3B5'},NB={style:D.BorderStyle.NONE,size:0,color:'FFFFFF'};
+  let CW=9637;const NAVY='1F3A68',BD={style:D.BorderStyle.SINGLE,size:4,color:'9AA3B5'},NB={style:D.BorderStyle.NONE,size:0,color:'FFFFFF'};
   const BASE={size:23,color:'111111'};
   const AL=v=>v==='center'?D.AlignmentType.CENTER:v==='right'?D.AlignmentType.RIGHT:v==='justify'?D.AlignmentType.JUSTIFIED:undefined;
   const runSt=(e,st)=>{const c=cssOf(e),t=e.tagName,o={...st};if(t==='B'||t==='STRONG'||t==='TH'||/bold|[6-9]00/.test(c['font-weight']||''))o.bold=true;if(t==='I'||t==='EM'||c['font-style']==='italic')o.italics=true;if(t==='U')o.underline={};
@@ -1283,7 +1287,7 @@ async function wordOut(body,name){try{toast(trS('Đang tạo file Word…'));con
     rows:[new D.TableRow({children:ch.map(c=>new D.TableCell({width:{size:w,type:D.WidthType.DXA},borders:{top:NB,bottom:NB,left:NB,right:NB},verticalAlign:D.VerticalAlign.TOP,children:(()=>{const b=blocks(c,bold?{...st,bold:true}:st,{alignment:al});return b.length?b:[new D.Paragraph('')]})()}))})]})}
   function table(tb,st){const rows=[...tb.rows];let nc=0;rows.forEach(r=>{let k=0;[...r.cells].forEach(c=>k+=c.colSpan||1);nc=Math.max(nc,k)});
     const len=Array(nc).fill(2),hw=Array(nc).fill(2),num=Array(nc).fill(0),ne=Array(nc).fill(0);rows.slice(0,120).forEach(r=>{let k=0;[...r.cells].forEach(c=>{const sp=c.colSpan||1;if(sp===1){const t=c.innerText.trim();if(c.tagName==='TH')hw[k]=Math.max(hw[k],...t.split(/\s+/).map(x=>x.length));else if(t){ne[k]++;if(/^[\d.,%\s$+\-–\/:]+$/.test(t))num[k]++;len[k]=Math.max(len[k],Math.min(Math.max(...t.split(/\n/).map(x=>x.length)),40))}}k+=sp})});
-    const isN=len.map((_,k)=>ne[k]&&num[k]/ne[k]>=0.6);let W=len.map((l,k)=>isN[k]?Math.max(l*100,hw[k]*128,300)+200:0);const F=W.reduce((a,b)=>a+b,0),tw=len.map((l,k)=>isN[k]?0:Math.max(l,hw[k]+2,4)),tt=tw.reduce((a,b)=>a+b,0),nt=tw.filter(x=>x).length;
+    const isN=len.map((_,k)=>ne[k]&&num[k]/ne[k]>=0.6);let W=len.map((l,k)=>isN[k]?Math.max(l*100,hw[k]*128,300)+200:0);const F=W.reduce((a,b)=>a+b,0),tw=len.map((l,k)=>isN[k]?0:Math.max(l,hw[k]+3,7)),tt=tw.reduce((a,b)=>a+b,0),nt=tw.filter(x=>x).length;
     if(nt&&CW-F<nt*1100){const f=Math.max(0.5,(CW-nt*1100)/F);W=W.map(x=>Math.round(x*f))}const R=CW-W.reduce((a,b)=>a+b,0);W=W.map((x,k)=>isN[k]?x:Math.round(tw[k]/(tt||1)*R));if(!nt){const f=CW/W.reduce((a,b)=>a+b,0);W=W.map(x=>Math.round(x*f))}
     const tst={...st,size:19};
     return new D.Table({width:{size:CW,type:D.WidthType.DXA},columnWidths:W,borders:{top:BD,bottom:BD,left:BD,right:BD,insideHorizontal:BD,insideVertical:BD},
@@ -1291,9 +1295,9 @@ async function wordOut(body,name){try{toast(trS('Đang tạo file Word…'));con
         const s2=th?{...tst,bold:true,color:NAVY,size:20}:runSt(c,tst);const b=blocks(c,s2,{alignment:al}).map(p=>p);
         return new D.TableCell({width:{size:w,type:D.WidthType.DXA},columnSpan:sp>1?sp:undefined,shading:th?{type:D.ShadingType.CLEAR,fill:'E8EDF6',color:'auto'}:hexC(cs.background)?{type:D.ShadingType.CLEAR,fill:hexC(cs.background).toUpperCase(),color:'auto'}:undefined,margins:{top:40,bottom:40,left:80,right:80},verticalAlign:D.VerticalAlign.TOP,
           children:(b.length?b:[new D.Paragraph('')]).map(p=>p)})})})})})}
-  const kids=blocks(box,BASE,{});box.remove();
+  const SEC=runsN(box).map(r=>{CW=r.l?14571:9637;const w=document.createElement('div');r.n.forEach(n=>w.appendChild(n));box.appendChild(w);const ch=blocks(w,BASE,{});return{properties:{page:{size:{width:11906,height:16838,orientation:r.l?D.PageOrientation.LANDSCAPE:D.PageOrientation.PORTRAIT},margin:{top:1077,bottom:1077,left:1247,right:1020}}},children:ch.length?ch:[new D.Paragraph('')]}});box.remove();
   const doc=new D.Document({creator:'Phòng QLTS – Natcom',title:name,styles:{default:{document:{run:{font:'Times New Roman',size:23}}}},
-    sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:1077,bottom:1077,left:1247,right:1020}}},children:kids}]});
+    sections:SEC});
   const blob=await D.Packer.toBlob(doc);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/\.doc$/,'.docx');document.body.appendChild(a);a.click();a.remove()}catch(e){console.error(e);toast(trS('Không tải được ở đây – dùng Copy nội dung'))}}
 $('#anXls').onclick=()=>anXlsAll();
 $('#rpWord').onclick=()=>wordOut($('#rep').innerHTML,RPM==='br'?`Thong_bao_${RPB}_${MON}.doc`:`Bao_cao_QLTS_${MON}.doc`);
