@@ -244,7 +244,7 @@ input,select{min-height:36px;padding:6px 9px;font-size:14px;border-radius:8px}
   <div class="empty" id="skEmpty" hidden>Chưa có dữ liệu tồn kho cho tháng này. Admin nạp file <b>stock_model_detail_report…xls</b> để xem.</div>
   <div id="skBody">
   <section class="panel" id="skLook" style="margin-bottom:14px"><h2>Tra cứu mặt hàng đang tồn ở đâu</h2>
-    <div style="position:relative;max-width:680px"><input id="skLq" placeholder="Gõ tên hàng (vd: CARD 100, SIM, ONT, modem…) – danh sách tự hiện ra" autocomplete="off" style="width:100%;font-size:15px;padding:10px 12px"><div id="skLs" class="sug" hidden></div></div>
+    <div style="position:relative;max-width:680px"><input id="skLq" placeholder="Gõ tên hoặc mã hàng (vd: CARD 100, SIM, ONT, modem…) – danh sách tự hiện ra" autocomplete="off" style="width:100%;font-size:15px;padding:10px 12px"><div id="skLs" class="sug" hidden></div></div>
     <div id="skLr"></div></section>
   <p class="sub" id="skInfo" style="margin-top:0"></p>
   <section class="kpis" id="skK"></section>
@@ -316,6 +316,7 @@ input,select{min-height:36px;padding:6px 9px;font-size:14px;border-radius:8px}
     <input type="file" id="file" multiple accept=".xls,.xlsx" style="width:auto;min-height:0;border:0;padding:8px 0;font-size:13px;margin:auto"></label>
   <section class="kpis" id="impSlots" style="margin-top:14px"></section>
   <section class="panel" style="margin-top:14px"><h2>Kết quả nhập gần đây</h2><div id="impLog"><p class="note">Chưa nhập file nào trong lần mở này.</p></div><p class="note" style="margin-top:8px">Có thể nạp file của nhiều tháng cùng lúc, hoặc một file trải nhiều tháng: giao dịch kho được tách theo ngày từng dòng; giao dịch treo được tách theo tháng (tháng cuối là số liệu gốc, các tháng trước là số liệu suy ra – đánh dấu *); tồn kho và tồn lâu là ảnh chụp theo ngày báo cáo nên mỗi file là 1 tháng, cùng tháng thì giữ báo cáo ngày muộn hơn.</p></section>
+  <section class="panel" style="margin-top:14px"><h2>Danh mục mã hàng</h2><p class="note" style="margin:0">Báo cáo tồn kho BCCS không có cột mã hàng. Nạp file Excel bất kỳ có cột <b>Mã hàng</b> (hoặc Code / Item code) và cột <b>Tên hàng</b> (hoặc Goods name) để tra cứu hiện mã hàng và tìm được theo mã. Đã có: <b id="catN">0</b> mã.</p></section>
   <section class="panel" style="margin-top:14px"><h2>Dữ liệu đã có theo tháng</h2><div class="scroll"><table class="cov" id="impCov"><thead><tr><th>Tháng</th><th>Giao dịch treo</th><th>Tồn kho</th><th>Giao dịch kho</th><th>Tồn lâu</th></tr></thead><tbody></tbody></table></div></section>
 </div></main>
 <main class="band" id="vSet" hidden><div class="wrap">
@@ -581,7 +582,7 @@ function parse(rows,name){const meta={file:name,period:''};const tx=[];let g=nul
   if(!tx.length)throw Error('Không tìm thấy dòng giao dịch (cần dòng tiêu đề "No.")');return{meta,tx}}
 const fd=v=>v instanceof Date?dd(v):String(v||'');
 function load(f){if(!ADM)return toast('Chỉ admin mới nạp file, gửi WhatsApp và chỉnh danh bạ / Google Sheet.');return new Promise(RES=>{const r=new FileReader();r.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];
-  const AO=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});if(isStock(AO)){loadStock(AO,f.name);return}if(isTrans(AO)){loadTrans(AO,f.name);return}if(isAged(AO)){loadAged(AO,f.name);return}loadPend(AO,f.name)}catch(err){FAIL.push(f.name+': '+err.message);ilog(0,f.name+': lỗi – '+err.message);toast('Lỗi đọc file: '+err.message)}finally{RES()}};r.readAsArrayBuffer(f)})}
+  const AO=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});if(isStock(AO)){loadStock(AO,f.name);return}if(isTrans(AO)){loadTrans(AO,f.name);return}if(isAged(AO)){loadAged(AO,f.name);return}if(isCat(AO)){loadCat(AO,f.name);return}loadPend(AO,f.name)}catch(err){FAIL.push(f.name+': '+err.message);ilog(0,f.name+': lỗi – '+err.message);toast('Lỗi đọc file: '+err.message)}finally{RES()}};r.readAsArrayBuffer(f)})}
 let FAIL=[];
 async function loadMany(fs){fs=[...fs].filter(f=>/\.xlsx?$/i.test(f.name));if(!fs.length||!ADM)return fs.length?load(fs[0]):0;FAIL=[];for(const f of fs){toast('Đang đọc '+f.name+'…');await load(f)}
   if(fs.length>1)setTimeout(()=>toast(FAIL.length?`Đã nạp ${fs.length-FAIL.length}/${fs.length} file · lỗi: ${FAIL[0]}`:`Đã nạp xong ${fs.length} file`),2300)}
@@ -1305,22 +1306,31 @@ async function wordOut(body,name){try{toast(trS('Đang tạo file Word…'));con
     sections:SEC});
   const blob=await D.Packer.toBlob(doc);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/\.doc$/,'.docx');document.body.appendChild(a);a.click();a.remove()}catch(e){console.error(e);toast(trS('Không tải được ở đây – dùng Copy nội dung'))}}
 /* ---------- Tra cứu mặt hàng đang tồn ở đâu (tab Tồn kho) ---------- */
+/* ---------- Danh mục mã hàng (tên hàng → mã hàng) ---------- */
+const CAT0={};let CAT=Object.assign({},CAT0,store.get('cat',{}));
+const RXC=/^(mã( hàng| vật tư| mặt hàng| hh)?|ma hang|goods ?code|item ?code|product ?code|material ?code|code|mã sp|sku)$/i,RXN=/^(tên( hàng| vật tư| mặt hàng| hh)?|ten hang|goods ?name|item ?name|product ?name|name|description|mô tả)$/i;
+const catHdr=a=>{for(let i=0;i<Math.min(a.length,20);i++){const r=a[i].map(c=>String(c).replace(/\s+/g,' ').trim().replace(/\(.*\)$/,'').trim());const c=r.findIndex(x=>RXC.test(x)),n=r.findIndex(x=>RXN.test(x));if(c>=0&&n>=0&&c!==n)return[i,c,n]}return null};
+const isCat=a=>!!catHdr(a);
+function loadCat(a,name){const[h,c,n]=catHdr(a);let k=0,u=0;a.slice(h+1).forEach(r=>{const code=String(r[c]).trim(),nm=String(r[n]).trim();if(!code||!nm)return;const key=nk(nm);if(CAT[key]!==code){CAT[key]=code;u++}k++});
+  if(!k)throw Error('Không có dòng mã hàng nào');store.set('cat',CAT);catN();ilog(1,`Danh mục mã hàng – ${name}: ${k} mặt hàng (${u} mã mới/đổi)`);try{skRender()}catch(e){}}
+const codeOf=nm=>CAT[nk(nm)]||'';
+const catN=()=>{try{$('#catN').textContent=Object.keys(CAT).length}catch(e){}};catN();
 let SKL=null,SKLi=-1;
 const unA=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase();
 const skLu=k=>{const m=k==='NC'||BR[k]||String(k).startsWith('D:');return m?anUL(k,LANG):tr3(LANG,'Kho khác','Other warehouses','Lòt depo')};
-function skItems(){const M={};SK.forEach(r=>{const k=nk(r.nm),o=M[k]??={k,nm:r.nm,ty:r.ty,un:r.un,tot:0,q:0,wh:new Set(),u:unA(r.nm)};o.tot+=r.tot;o.q+=r.q;if(r.tot||r.q)o.wh.add(r.wh)});return Object.values(M)}
+function skItems(){const M={};SK.forEach(r=>{const k=nk(r.nm),cd=codeOf(r.nm),o=M[k]??={k,nm:r.nm,cd,ty:r.ty,un:r.un,tot:0,q:0,wh:new Set(),u:unA(r.nm+" "+cd)};o.tot+=r.tot;o.q+=r.q;if(r.tot||r.q)o.wh.add(r.wh)});return Object.values(M)}
 function skSug(){const q=$('#skLq').value.trim(),box=$('#skLs');if(!q){box.hidden=true;return}const L=LANG,N=n=>nl(n,L),w=unA(q).split(/\s+/).filter(Boolean);
   const l=skItems().filter(o=>w.every(x=>o.u.includes(x))).sort((a,b)=>(b.u.startsWith(w[0])-a.u.startsWith(w[0]))||(b.wh.size>0)-(a.wh.size>0)||b.tot-a.tot).slice(0,15);
   SKLi=-1;if(!l.length){box.innerHTML=`<div class="sg"><span class="note">${tr3(L,'Không tìm thấy mặt hàng','No matching item','Pa jwenn atik')}</span></div>`;box.hidden=false;return}
-  const hl=t=>{let h=esc(t);w.forEach(x=>{const i=unA(t).indexOf(x);if(i>=0){const seg=t.substr(i,x.length);h=h.replace(esc(seg),`<mark>${esc(seg)}</mark>`)}});return h};
-  box.innerHTML=l.map(o=>`<div class="sg" data-skl="${esc(o.k)}"><span><b>${hl(o.nm)}</b><div class="note">${esc(o.ty||'')}</div></span><span class="note">${N(o.tot)} ${esc(o.un||'')} · ${o.wh.size} ${tr3(L,'kho','wh.','depo')}</span></div>`).join('');box.hidden=false}
+  const hl=t=>{if(!t)return'';let h=esc(t);w.forEach(x=>{const i=unA(t).indexOf(x);if(i>=0){const seg=t.substr(i,x.length);h=h.replace(esc(seg),`<mark>${esc(seg)}</mark>`)}});return h};
+  box.innerHTML=l.map(o=>`<div class="sg" data-skl="${esc(o.k)}"><span>${o.cd?`<b class="mono" style="color:var(--acc);margin-right:8px">${hl(o.cd)}</b>`:''}<b>${hl(o.nm)}</b><div class="note">${esc(o.ty||'')}</div></span><span class="note">${N(o.tot)} ${esc(o.un||'')} · ${o.wh.size} ${tr3(L,'kho','wh.','depo')}</span></div>`).join('');box.hidden=false}
 function skLook(k){SKL=k;$('#skLs').hidden=true;const L=LANG,N=n=>nl(n,L),R=SK.filter(r=>nk(r.nm)===k),box=$('#skLr');if(!k)return box.innerHTML='';
   if(!R.length){box.innerHTML=`<p class="note">${tr3(L,'Tháng này không có mặt hàng này trong báo cáo tồn kho.','This item is not in this month\'s stock report.','Atik sa a pa nan rapò stòk mwa sa a.')}</p>`;return}
   const nm=R[0].nm;$('#skLq').value=nm;const has=R.filter(r=>r.tot||r.q||r.po||r.pi).sort((a,b)=>b.tot-a.tot||b.q-a.q);
   const T={tot:0,q:0,v:0,po:0,pi:0,pv:0,hp:false};has.forEach(r=>{T.tot+=r.tot;T.q+=r.q;T.v+=r.val;T.po+=r.po;T.pi+=r.pi;if(r.prev!=null){T.pv+=r.prev;T.hp=true}});
   const G={};has.forEach(r=>{const g=String(r.br).startsWith('D:')||r.br==='NC'||BR[r.br]?r.br:'OTH';G[g]=(G[g]||0)+r.tot});
   const kp=(v,t)=>`<div class="kpi"><div class="num" style="font-size:24px">${v}</div><small><b>${t}</b></small></div>`;
-  box.innerHTML=`<div style="margin:12px 0 6px"><b style="font-size:17px">${esc(nm)}</b> <span class="note">${esc(R[0].ty||'')} · ${esc(R[0].un||'')} · ${mlabel(MON)}</span> <button class="btn sm" id="skLx" style="margin-left:8px">✕</button></div>
+  const cd=codeOf(nm);box.innerHTML=`<div style="margin:12px 0 6px">${cd?`<b class="mono" style="font-size:16px;color:var(--acc);margin-right:8px">${esc(cd)}</b>`:''}<b style="font-size:17px">${esc(nm)}</b> <span class="note">${tr3(L,'Mã hàng','Item code','Kòd atik')}: ${cd?esc(cd):tr3(L,'chưa có','not set','pa genyen')} · ${esc(R[0].ty||'')} · ${esc(R[0].un||'')} · ${mlabel(MON)}</span> <button class="btn sm" id="skLx" style="margin-left:8px">✕</button></div>
    <section class="kpis">${kp(N(T.tot),tr3(L,'Tổng tồn','Total stock','Stòk total'))}${kp(N(T.q),tr3(L,'Khả dụng','Available','Disponib'))}${kp(has.filter(r=>r.tot||r.q).length,tr3(L,'Số kho đang tồn','Warehouses holding it','Depo ki genyen l'))}${kp('$'+N(Math.round(T.v)),tr3(L,'Thành tiền (USD)','Amount (USD)','Montan (USD)'))}${T.po||T.pi?kp(N(T.po)+' / '+N(T.pi),tr3(L,'Treo chờ xuất / chờ nhận','Pending out / in','An atant soti / antre')):''}${T.hp?kp((T.tot-T.pv>=0?'+':'')+N(T.tot-T.pv),tr3(L,'So với tháng trước','vs last month','konpare ak mwa pase')):''}</section>
    <div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);margin-top:6px"><div><div class="note" style="font-weight:700;margin-bottom:4px">${tr3(L,'Theo đơn vị','By unit','Pa inite')}</div><div class="lkb">${hbar(Object.entries(G).sort((a,b)=>b[1]-a[1]).map(([g,v])=>[skLu(g),v]),v=>N(v))}</div></div>
    <div class="scroll"><table><thead><tr><th>${tr3(L,'Đơn vị','Unit','Inite')}</th><th>${tr3(L,'Kho','Warehouse','Depo')}</th><th class="r">${tr3(L,'Khả dụng','Available','Disponib')}</th><th class="r">${tr3(L,'Tổng','Total','Total')}</th><th class="r">USD</th><th class="r">${tr3(L,'Treo chờ xuất','Pending out','An atant soti')}</th><th class="r">${tr3(L,'Treo chờ nhận','Pending in','An atant antre')}</th><th class="r">± ${tr3(L,'tháng trước','last month','mwa pase')}</th></tr></thead><tbody>
@@ -1387,8 +1397,9 @@ const TAB0=store.get('tab','ov');setTab(TAB0);
 
 /* ---------- i18n ---------- */
 const I18N=[
+["Danh mục mã hàng", "Item code list", "Lis kòd atik"],
 ["Tra cứu mặt hàng đang tồn ở đâu", "Find where an item is in stock", "Chèche ki kote yon atik an stòk"],
-["Gõ tên hàng (vd: CARD 100, SIM, ONT, modem…) – danh sách tự hiện ra", "Type an item name (e.g. CARD 100, SIM, ONT, modem…) – suggestions appear", "Tape non atik la (egz: CARD 100, SIM, ONT, modem…) – lis la parèt"],
+["Gõ tên hoặc mã hàng (vd: CARD 100, SIM, ONT, modem…) – danh sách tự hiện ra", "Type an item name or code (e.g. CARD 100, SIM, ONT, modem…) – suggestions appear", "Tape non oswa kòd atik la (egz: CARD 100, SIM, ONT, modem…) – lis la parèt"],
 ["Đang tạo file Word…", "Creating the Word file…", "N ap kreye fichye Word la…"],
 ["Phân tích nguyên nhân", "Cause analysis", "Analiz koz"],
 ["Tải bảng phân tích (.xlsx)", "Download analysis (.xlsx)", "Telechaje analiz la (.xlsx)"],
