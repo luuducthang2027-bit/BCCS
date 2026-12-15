@@ -246,7 +246,7 @@ input,select{min-height:36px;padding:6px 9px;font-size:14px;border-radius:8px}
   <section class="panel" id="skLook" style="margin-bottom:14px"><h2>Tra cứu mặt hàng đang tồn ở đâu</h2>
     <div style="position:relative;max-width:680px"><input id="skLq" placeholder="Gõ tên hoặc mã hàng (vd: CARD 100, SIM, ONT, modem…) – danh sách tự hiện ra" autocomplete="off" style="width:100%;font-size:15px;padding:10px 12px"><div id="skLs" class="sug" hidden></div></div>
     <div id="skLr"></div></section>
-  <section class="panel" id="skKK" style="margin-bottom:14px"><h2>Xuất báo cáo kiểm kê <span class="note">mẫu PL BM01 KK – Annex: Detailed report on remainders</span></h2>
+  <section class="panel" id="skKK" style="margin-bottom:14px"><h2>Xuất báo cáo kiểm kê <span class="note">mẫu PL BM01 KK – Appendix: BCCS inventory report</span></h2>
     <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
       <label>Đơn vị kiểm kê<br><select id="kkU" style="min-width:230px"></select></label>
       <label>Kho<br><select id="kkW" style="min-width:230px"></select></label>
@@ -1368,7 +1368,7 @@ function kkSheet(wb,k,w,dt){const R=kkRows(k,w),en=kkName(k,'en'),ws1=w&&w!=='*'
   const put=(a,v,f,al)=>{const c=ws.getCell(a);c.value=v;c.font=f||TNR(12);if(al)c.alignment=al;return c};
   ws.mergeCells('A1:D1');put('A1','NATCOM S.A.',TNR(10,1),{horizontal:'center'});ws.mergeCells('O1:Q1');put('O1',"RÉPUBLIQUE D'HAÏTI",TNR(10,1),{horizontal:'center'});
   ws.mergeCells('A2:D2');put('A2',en.replace(/\s*\([^)]*\)\s*$/,'').toUpperCase(),TNR(10,1),{horizontal:'center',wrapText:true});ws.mergeCells('O2:Q2');put('O2','Liberté – Égalité – Fraternité',TNR(10,1,1),{horizontal:'center'});
-  ws.mergeCells('A3:S3');put('A3','ANNEX: DETAILED REPORT ON REMAINDERS',TNR(14,1),{horizontal:'center',vertical:'middle',wrapText:true});ws.getRow(3).height=39;
+  ws.mergeCells('A3:S3');put('A3','APPENDIX: BCCS INVENTORY REPORT, '+(BR[k]&&k!=='VAS'?(/^OU\d$/.test(k)?'OUE'+k[2]:k)+' BRANCH':en.replace(/\s*\([^)]*\)\s*$/,'').toUpperCase()),TNR(14,1),{horizontal:'center',vertical:'middle',wrapText:true});ws.getRow(3).height=39;
   const d=new Date(dt||Date.now()),EM=['January','February','March','April','May','June','July','August','September','October','November','December'];
   put('B4',`Inventory counting commenced at 08:00:00 on ${EM[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`);
   put('B5','The Inventory Committee is composed of the following members:');
@@ -1454,7 +1454,7 @@ const TAB0=store.get('tab','ov');setTab(TAB0);
 /* ---------- i18n ---------- */
 const I18N=[
 ["Xuất báo cáo kiểm kê", "Export inventory count report", "Ekspòte rapò enventè"],
-["mẫu PL BM01 KK – Annex: Detailed report on remainders", "PL BM01 KK form – Annex: Detailed report on remainders", "fòm PL BM01 KK – Annex: Detailed report on remainders"],
+["mẫu PL BM01 KK – Appendix: BCCS inventory report", "PL BM01 KK form – Appendix: BCCS inventory report", "fòm PL BM01 KK – Appendix: BCCS inventory report"],
 ["Đơn vị kiểm kê", "Unit to count", "Inite pou konte"],
 ["Ngày kiểm kê", "Count date", "Dat enventè"],
 ["⬇ Xuất file kiểm kê (.xlsx)", "⬇ Export count file (.xlsx)", "⬇ Ekspòte fichye enventè (.xlsx)"],
