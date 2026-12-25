@@ -2,11 +2,11 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Giao dịch hàng hóa treo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <style>
 /* VOICE: work tool for Phòng QLTS — calm, exact, urgent where it matters
    IDEA: a dispatcher's board of stuck stock notes, branch by branch
@@ -123,7 +123,7 @@ input,select{min-height:36px;padding:6px 9px;font-size:14px;border-radius:8px}
 .brand small{opacity:.85;font-size:11px;letter-spacing:.02em}.brand .ttl{font:700 16px "Space Grotesk",Inter,sans-serif;line-height:1.2}
 .topbar select,.topbar .btn{background:#fff2;color:#fff;border-color:#fff6}.topbar select option{color:#111}.topbar .btn:hover{background:#fff3;border-color:#fff}
 .tabs{position:sticky;top:0;z-index:5;padding:0 max(2.5vw,12px);overflow-x:auto;box-shadow:0 1px 0 var(--line)}
-.tabs .wrap{display:flex;gap:2px;max-width:1280px}.tabs button{min-height:42px;padding:0 14px;font-size:14px;white-space:nowrap}
+.tabs .wrap{display:flex;gap:2px;max-width:1280px}.tabs button{flex:none;min-height:42px;padding:0 14px;font-size:14px;white-space:nowrap}
 .subbar{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;color:var(--mut);font-size:12.5px;padding:8px max(2.5vw,12px) 0;max-width:calc(1280px + 5vw);margin:auto}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .toolbar h2{margin:0}
@@ -433,7 +433,7 @@ let CT=store.get('ct',{});if(!CT._gs)CT._gs=GS_URL;let TX=[], PTX=[], open=new S
 const today=new Date();today.setHours(0,0,0,0);
 const endOf=d=>{const m=String(d?.meta?.period||'').match(/To date:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);return m?pd(m[1]):null};
 const mkey=d=>{const e=endOf(d)||today;return e.getFullYear()+'-'+String(e.getMonth()+1).padStart(2,'0')};
-const mlabel=k=>'Tháng '+k.slice(5)+'/'+k.slice(0,4);
+const mlabel=k=>k?'Tháng '+k.slice(5)+'/'+k.slice(0,4):'—';
 let STK=store.get('stk',null)||{};
 
 const EMPTY={meta:{period:'',file:''},tx:[]};
