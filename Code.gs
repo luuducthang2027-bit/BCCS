@@ -73,6 +73,9 @@ function doGet() {
 /** action: save | delete (giao dịch treo) · saveStock | deleteStock (tồn kho) · wa */
 function doPost(e) {
   const d = JSON.parse(e.postData.contents);
+  if (!/^(save|delete)(Stock|Trans|Aged)?$|^wa$/.test(d.action)) return out_({ ok: false, error: 'action' });
+  if (/^(save|delete)/.test(d.action) && !/^\d{4}-\d{2}$/.test(d.month)) return out_({ ok: false, error: 'month' });
+  if (/^save/.test(d.action) && !(Array.isArray(d.rows) && d.rows.length)) return out_({ ok: false, error: 'no rows' });
   const ADMIN_KEY = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
   if (!ADMIN_KEY || d.key !== ADMIN_KEY) return out_({ ok: false, error: 'not admin' });
   if (d.action === 'wa') return out_(wa_(d.to, d.text));
@@ -89,12 +92,15 @@ function doPost(e) {
   } finally { lock.releaseLock(); }
 }
 function rewrite_(name, hd, rows) {
-  const s = sheet_(name, hd); s.clearContents();
+  // ghi đè bản mới trước, chỉ xóa phần dòng thừa sau cùng: lỗi giữa chừng cũng không mất lịch sử
+  const s = sheet_(name, hd), old = s.getLastRow();
   s.getRange(1, 1, 1, hd.length).setValues([hd]).setFontWeight('bold');
   if (rows.length) {
     TEXT_COLS[name].forEach(c => s.getRange(2, c, rows.length, 1).setNumberFormat('@'));
     s.getRange(2, 1, rows.length, hd.length).setValues(rows.map(r => hd.map((_, i) => r[i] ?? '')));
+    SpreadsheetApp.flush();
   }
+  if (old > rows.length + 1) s.getRange(rows.length + 2, 1, old - rows.length - 1, hd.length).clearContent();
   s.setFrozenRows(1);
 }
 function summary_(rows) {
